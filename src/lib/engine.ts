@@ -134,7 +134,7 @@ function withDeliveryFee<T extends { payoutCents?: number }>(f: T, courier: Orde
   return courier === "own" && (f.payoutCents ?? 0) > 0 ? { ...f, payoutCents: (f.payoutCents ?? 0) + OWN_DELIVERY_FEE_CENTS } : f;
 }
 
-/** Code court et lisible imprimé sur la carte (moncleur.fr/m/XXXXXX). */
+/** Code court et lisible imprimé sur la carte (felor.fr/m/XXXXXX). */
 export function publicCode(seed: string) {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let h = 2166136261;

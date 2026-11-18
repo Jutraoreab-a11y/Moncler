@@ -180,7 +180,7 @@ export interface Order {
   declinedBy?: string[];
   /** Historique des passages de relais */
   handoffs?: Handoff[];
-  /** Escalade vers l'équipe Moncleur (aucun atelier disponible, reprise non prête…) */
+  /** Escalade vers l'équipe Felor (aucun atelier disponible, reprise non prête…) */
   alert?: string;
   /** Prime versée à l'atelier qui reprend une commande en urgence */
   bonusCents?: number;

@@ -16,7 +16,7 @@ import type { Closure, Reminder, BouquetModel, OccurrenceOverride, Order, OrderS
 import { pickModel } from "./models";
 import { api, isDemo } from "./api-client";
 
-const KEY = "moncleur-demo";
+const KEY = "felor-demo";
 
 type Action =
   | { type: "hydrate"; state: AppState }

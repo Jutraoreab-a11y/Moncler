@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
-export const merciUrl = (code: string) => `moncleur.fr/m/${code}`;
+export const merciUrl = (code: string) => `felor.fr/m/${code}`;
 
 /**
  * Code à recopier sur la carte (ou QR à coller) : le destinataire découvre qui lui offre

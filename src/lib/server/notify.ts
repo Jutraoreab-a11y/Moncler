@@ -13,7 +13,7 @@ export async function notifyCustomer(to: string, subject: string, text: string) 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.MONCLEUR_FROM_EMAIL ?? "Moncleur <bonjour@moncleur.fr>", to, subject, text }),
+    body: JSON.stringify({ from: process.env.FELOR_FROM_EMAIL ?? "Felor <bonjour@felor.fr>", to, subject, text }),
   });
   if (!res.ok) console.error("[notify]", res.status, await res.text());
   return { sent: res.ok };

@@ -46,7 +46,7 @@ export async function requestUberDirect(p: Pickup): Promise<CourierJob> {
       external_id: p.orderId,
       pickup_name: p.shopName,
       pickup_address: p.shopAddress,
-      pickup_phone_number: p.shopPhone ?? process.env.MONCLEUR_SUPPORT_PHONE,
+      pickup_phone_number: p.shopPhone ?? process.env.FELOR_SUPPORT_PHONE,
       dropoff_name: p.dropoffName,
       dropoff_address: p.dropoffAddress,
       dropoff_phone_number: p.dropoffPhone,

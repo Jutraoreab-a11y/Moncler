@@ -20,7 +20,7 @@ export const api = {
   sync: (action: unknown) => post<{ ok: true }>("/api/actions", action),
   /** Crée la session Stripe Checkout de l'abonnement B2C. */
   checkout: (payload: unknown) => post<{ url: string }>("/api/checkout", payload),
-  /** Crée la session Stripe Checkout de l'abonnement Moncleur Pro. */
+  /** Crée la session Stripe Checkout de l'abonnement Felor Pro. */
   proSubscribe: (floristId: string) => post<{ url: string }>("/api/pro/subscribe", { floristId }),
   /** Liste d'attente d'une zone pas encore couverte. */
   waitlist: (email: string, postalCode: string) => post<{ ok: true }>("/api/waitlist", { email, postalCode }),

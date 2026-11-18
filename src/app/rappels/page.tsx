@@ -2,7 +2,7 @@
 
 /**
  * Rappels gratuits : on note les dates de ses proches (à la main ou par import
- * de contacts / agenda), Moncleur prévient 7 jours avant, et un clic suffit
+ * de contacts / agenda), Felor prévient 7 jours avant, et un clic suffit
  * pour transformer la date en bouquet programmé.
  */
 import clsx from "clsx";

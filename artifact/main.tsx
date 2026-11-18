@@ -1,5 +1,5 @@
 /**
- * Démo Moncleur en page unique : les vrais écrans de l'app, servis sans serveur.
+ * Démo Felor en page unique : les vrais écrans de l'app, servis sans serveur.
  * Construit par artifact/build.mjs (esbuild + Tailwind), publié comme artifact.
  */
 import { createRoot } from "react-dom/client";

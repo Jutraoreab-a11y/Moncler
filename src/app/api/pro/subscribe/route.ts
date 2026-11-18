@@ -1,4 +1,4 @@
-/** POST /api/pro/subscribe — Bascule Freemium → Moncleur Pro (29 €/mois) via Stripe Checkout. */
+/** POST /api/pro/subscribe — Bascule Freemium → Felor Pro (29 €/mois) via Stripe Checkout. */
 import { requireUser } from "@/lib/supabase/server";
 import { fail, route } from "@/lib/server/http";
 import { proLineItem, SITE_URL, stripe } from "@/lib/server/stripe";
@@ -7,7 +7,7 @@ export const POST = route(async () => {
   const { sb, user } = await requireUser();
   const { data: f } = await sb.from("florists").select("id, saas_plan, stripe_customer_id").eq("owner_id", user.id).single();
   if (!f) throw fail(404, "Aucun atelier associé à ce compte");
-  if (f.saas_plan === "pro") throw fail(409, "Moncleur Pro est déjà actif");
+  if (f.saas_plan === "pro") throw fail(409, "Felor Pro est déjà actif");
 
   const session = await stripe().checkout.sessions.create({
     mode: "subscription",

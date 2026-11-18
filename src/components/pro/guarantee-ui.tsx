@@ -207,7 +207,7 @@ export function ReliabilityPanel({ florist }: { florist: Florist }) {
       </div>
       <p className="mt-3 text-sm text-ink-soft">
         {suspended
-          ? "Propositions suspendues. L'équipe Moncleur va vous appeler."
+          ? "Propositions suspendues. L'équipe Felor va vous appeler."
           : pts
             ? recent.at(-1)?.reason ?? "Un manquement récent."
             : `Aucun manquement · ${mine} commande${mine > 1 ? "s" : ""} confirmée${mine > 1 ? "s" : ""}`}

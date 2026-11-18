@@ -8,7 +8,7 @@ export default function Mentions() {
     <LegalPage title="Mentions légales" updated="13 octobre 2026">
       <section>
         <h2>Éditeur</h2>
-        <p>Moncleur SAS, [capital], [adresse], RCS [ville et numéro]. Directeur de la publication : [nom].</p>
+        <p>Felor SAS, [capital], [adresse], RCS [ville et numéro]. Directeur de la publication : [nom].</p>
       </section>
       <section>
         <h2>Hébergement</h2>

@@ -37,10 +37,10 @@ export function SiteFooter() {
           </p>
         </div>
         <FooterCol title="Offrir" links={[["Formules", "/#formules"], ["Commencer", "/abonnement"], ["Mon carnet", "/compte"], ["Rappels gratuits", "/rappels"], ["Vous avez reçu des fleurs ?", "/merci"]]} />
-        <FooterCol title="Fleuristes" links={[["Devenir partenaire", "/pro/rejoindre"], ["Espace Moncleur Pro", "/pro"]]} />
-        <FooterCol title="Moncleur" links={[["Conditions générales de vente", "/cgv"], ["Mentions légales", "/mentions-legales"], ["Résilier un abonnement", "/compte#abonnements"], ["Administration", "/admin"]]} />
+        <FooterCol title="Fleuristes" links={[["Devenir partenaire", "/pro/rejoindre"], ["Espace Felor Pro", "/pro"]]} />
+        <FooterCol title="Felor" links={[["Conditions générales de vente", "/cgv"], ["Mentions légales", "/mentions-legales"], ["Résilier un abonnement", "/compte#abonnements"], ["Administration", "/admin"]]} />
       </div>
-      <p className="mx-auto max-w-6xl px-4 pb-10 text-xs text-ink-soft sm:px-6">© {new Date().getFullYear()} Moncleur SAS. Paiements sécurisés par Stripe.</p>
+      <p className="mx-auto max-w-6xl px-4 pb-10 text-xs text-ink-soft sm:px-6">© {new Date().getFullYear()} Felor SAS. Paiements sécurisés par Stripe.</p>
     </footer>
   );
 }

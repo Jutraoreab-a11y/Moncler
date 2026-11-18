@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Garantie de livraison — tour de contrôle de l'équipe Moncleur :
+ * Garantie de livraison — tour de contrôle de l'équipe Felor :
  * commandes pas encore confirmées, urgences, alertes, fiabilité des ateliers, journal.
  */
 import clsx from "clsx";

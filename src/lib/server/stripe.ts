@@ -38,7 +38,7 @@ export async function subscriptionLineItem(planType: PlanType, planId: PlanId, n
       unit_amount: priceCents,
       recurring: { interval: "month" },
       product_data: {
-        name: planType === "MONTHLY_RECURRING" ? `Moncleur Mensuel — ${name}` : `Moncleur Carnet Occasions Clés — ${name} (12 mois)`,
+        name: planType === "MONTHLY_RECURRING" ? `Felor Mensuel — ${name}` : `Felor Carnet Occasions Clés — ${name} (12 mois)`,
         metadata: { plan_id: planId, plan_type: planType },
       },
     },
@@ -50,7 +50,7 @@ export async function proLineItem(): Promise<Stripe.Checkout.SessionCreateParams
   if (price) return { price, quantity: 1 };
   return {
     quantity: 1,
-    price_data: { currency: "eur", unit_amount: 2900, recurring: { interval: "month" }, product_data: { name: "Moncleur Pro — commandes illimitées" } },
+    price_data: { currency: "eur", unit_amount: 2900, recurring: { interval: "month" }, product_data: { name: "Felor Pro — commandes illimitées" } },
   };
 }
 
@@ -71,7 +71,7 @@ export async function carnetLineItem(monthlyCents: number): Promise<Stripe.Check
       currency: "eur",
       unit_amount: monthlyCents,
       recurring: { interval: "month" },
-      ...(product ? { product } : { product_data: { name: "Moncleur Carnet Occasions Clés", metadata: { plan_type: "SPECIAL_EVENTS_CARNET" } } }),
+      ...(product ? { product } : { product_data: { name: "Felor Carnet Occasions Clés", metadata: { plan_type: "SPECIAL_EVENTS_CARNET" } } }),
     },
   };
 }
@@ -81,7 +81,7 @@ export async function referralCouponId() {
   try {
     await stripe().coupons.retrieve(REFERRAL_COUPON_ID);
   } catch {
-    await stripe().coupons.create({ id: REFERRAL_COUPON_ID, amount_off: 1000, currency: "eur", duration: "once", name: "Parrainage Moncleur" });
+    await stripe().coupons.create({ id: REFERRAL_COUPON_ID, amount_off: 1000, currency: "eur", duration: "once", name: "Parrainage Felor" });
   }
   return REFERRAL_COUPON_ID;
 }

@@ -33,7 +33,7 @@ const YEAR = [
 const FAQ = [
   ["Et si je veux changer le message avant l'envoi ?", "Vous recevez un rappel 48 h avant chaque livraison. Un clic pour modifier le mot, la formule ou décaler la date."],
   ["Et si le fleuriste est fermé ou malade ce jour-là ?", "Chaque commande est confirmée par l'atelier une semaine avant. S'il ne répond pas sous 48 h, s'il est en congés, ou si le bouquet n'est pas en préparation le jour J à 11 h 30, un atelier de secours voisin prend le relais, avec la même fiche technique. Vous n'avez rien à faire. Si vraiment aucun atelier n'est disponible, on vous prévient la veille et vous choisissez entre un report et un remboursement intégral."],
-  ["Qui compose les bouquets ?", "Des artisans fleuristes indépendants, sélectionnés à moins de 7 km du destinataire. Chaque bouquet suit une fiche technique Moncleur : même générosité, partout."],
+  ["Qui compose les bouquets ?", "Des artisans fleuristes indépendants, sélectionnés à moins de 7 km du destinataire. Chaque bouquet suit une fiche technique Felor : même générosité, partout."],
   ["Je peux arrêter quand je veux ?", "Avec l'abonnement mensuel, oui : pause ou résiliation en un clic, sans frais. Le Carnet Occasions Clés engage 12 mois : vous pouvez le résilier à tout moment, la fin prend effet au bout des 12 mois, puis il continue sans engagement. Dans les 14 jours après la souscription, tant qu'aucun bouquet n'est parti, vous êtes remboursé intégralement."],
   ["Et si personne n'est là pour recevoir le bouquet ?", "Le livreur dépose chez le gardien ou un voisin si vous l'avez indiqué. Sinon, nouvelle tentative le lendemain, sans frais. Vous êtes prévenu à chaque étape."],
   ["Comment sait-on qui offre le bouquet ?", "Chaque carte porte un code. Votre proche découvre votre prénom, peut vous envoyer un merci avec une photo, et vous le recevez dans votre carnet."],
@@ -263,7 +263,7 @@ export default function Home() {
         {/* ATELIERS */}
         <section aria-labelledby="ateliers" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <h2 id="ateliers" className="max-w-2xl font-display text-4xl leading-tight sm:text-5xl">Composés à moins de 7 km de chez eux, par des ateliers de quartier.</h2>
-          <p className="mt-3 max-w-xl text-ink-soft">Chaque commande part chez l&apos;atelier partenaire le plus proche du destinataire, qui suit la fiche technique Moncleur et la saison.</p>
+          <p className="mt-3 max-w-xl text-ink-soft">Chaque commande part chez l&apos;atelier partenaire le plus proche du destinataire, qui suit la fiche technique Felor et la saison.</p>
           <ul className="mt-10 grid gap-5 md:grid-cols-3">
             {[
               ["Commande une semaine avant", "L'atelier achète au marché au bon prix et sans gaspillage : trois semaines avant pour la Saint-Valentin et la fête des mères."],
@@ -282,7 +282,7 @@ export default function Home() {
         <section id="fleuristes" className="scroll-mt-20 bg-ink text-paper">
           <div className="mx-auto grid max-w-6xl gap-14 px-4 py-24 sm:px-6 lg:grid-cols-2">
             <div>
-              <p className="text-pollen">Moncleur Pro, pour les fleuristes</p>
+              <p className="text-pollen">Felor Pro, pour les fleuristes</p>
               <h2 className="mt-3 font-display text-4xl leading-[1.05] sm:text-6xl">Des commandes qui reviennent chaque mois. Sans prospecter.</h2>
               <p className="mt-6 max-w-md text-paper/75">
                 Vous recevez les commandes de votre quartier une semaine à l&apos;avance, avec la fiche technique du bouquet. Vous composez, un coursier passe, le virement part automatiquement.

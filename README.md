@@ -1,4 +1,4 @@
-# Moncleur
+# Felor
 
 Abonnements floraux « Set & Forget » : l'abonné programme une fois les dates qui comptent, un fleuriste de quartier compose et livre le bouquet à chaque occasion.
 
@@ -46,14 +46,14 @@ src/
     page.tsx                  Landing
     abonnement/               Tunnel B2C : formule → proche → dates → message → paiement
     compte/                   Carnet abonné : suivi en direct, prochains envois, proches, pause/résiliation
-    pro/                      Moncleur Pro : commandes J → J+7, fiches techniques, freemium & paywall
+    pro/                      Felor Pro : commandes J → J+7, fiches techniques, freemium & paywall
       fiches/ boutique/ rejoindre/
     admin/                    Métriques, dispatching (carte), catalogue
     connexion/ auth/callback/ Lien magique Supabase
     api/
       checkout/               Session Stripe Checkout B2C (abonnement ou setup)
       stripe/webhook/         Abonnements B2C, bascule Freemium → Pro, Connect
-      pro/subscribe/          Checkout Moncleur Pro 29 €/mois
+      pro/subscribe/          Checkout Felor Pro 29 €/mois
       connect/onboard/        Onboarding Stripe Connect Express
       orders/[id]/status/     Bouton 1-clic fleuriste (coursier + virement)
       cron/dispatch/          Génération J+7, proposition aux ateliers, prélèvements J-3, confirmation J-1
@@ -82,7 +82,7 @@ supabase/schema.sql           Tables, triggers, RLS, RPC nearest_florist, vues m
 - **Surclassement** : +15 / +40 / +25 € ; **extra tige noble** (Classique) : +8 / +10 / +12 €.
 - **Économie unitaire** (`unitEconomics`) : rémunération fleuriste 10 / 20 / 35 €, coursier estimé 9,50 € (×1,5 les jours de pic), forfait 6 € à l'atelier qui livre lui-même, frais Stripe. Toutes les offres ont une marge positive (testé) ; seul le pire cas « date Classique livrée par coursier un jour de pic » est à −0,22 €, d'où la priorité donnée ce jour-là aux ateliers qui livrent eux-mêmes.
 - **Calendrier** : J-21 commandes visibles pour les jours de pic, J-7 sinon ; J-3 suppléments prélevés + rappel ; J-1 confirmation (impayé = annulé).
-- **Ateliers** : capacité journalière (au-delà → atelier suivant), Moncleur Pro 29 €/mois offert les mois à moins de 5 livraisons (avoir automatique sur la facture Stripe, `invoice.created`).
+- **Ateliers** : capacité journalière (au-delà → atelier suivant), Felor Pro 29 €/mois offert les mois à moins de 5 livraisons (avoir automatique sur la facture Stripe, `invoice.created`).
 - **Juridique** : résiliation en 3 clics + e-mail de confirmation, rétractation 14 jours (remboursement si aucun bouquet livré), CGV et mentions légales en projet (`/cgv`, `/mentions-legales`) **à faire valider par un juriste**.
 
 ### Occasions du Mensuel

@@ -7,9 +7,9 @@ import { StoreProvider } from "@/lib/store";
 import { ToastProvider } from "@/components/toast";
 
 export const metadata: Metadata = {
-  title: { default: "Moncleur — des fleurs pour ceux que vous aimez, sans jamais oublier", template: "%s · Moncleur" },
+  title: { default: "Felor — des fleurs pour ceux que vous aimez, sans jamais oublier", template: "%s · Felor" },
   description:
-    "Programmez une fois, offrez toute l'année. Moncleur livre des bouquets d'artisans fleuristes à vos proches, chaque mois et à chaque date qui compte.",
+    "Programmez une fois, offrez toute l'année. Felor livre des bouquets d'artisans fleuristes à vos proches, chaque mois et à chaque date qui compte.",
 };
 
 export const viewport: Viewport = { themeColor: "#fcf3f5" };

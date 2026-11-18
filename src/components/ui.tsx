@@ -38,14 +38,14 @@ export function LinkButton({
 
 export function Logo({ className, tone = "ink" }: { className?: string; tone?: "ink" | "paper" }) {
   return (
-    <Link href="/" className={clsx("inline-flex items-center gap-2", className)} aria-label="Moncleur, accueil">
+    <Link href="/" className={clsx("inline-flex items-center gap-2", className)} aria-label="Felor, accueil">
       <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden>
         {[0, 72, 144, 216, 288].map((a) => (
           <ellipse key={a} cx="20" cy="11" rx="6.5" ry="10" fill="#e23f6b" transform={`rotate(${a} 20 20)`} opacity="0.9" />
         ))}
         <circle cx="20" cy="20" r="4.5" fill="#f4b73f" />
       </svg>
-      <span className={clsx("font-display text-[26px] leading-none", tone === "paper" ? "text-paper" : "text-ink")}>moncleur</span>
+      <span className={clsx("font-display text-[26px] leading-none", tone === "paper" ? "text-paper" : "text-ink")}>felor</span>
     </Link>
   );
 }

@@ -2,7 +2,7 @@ import type { PlanId, Recipe } from "./types";
 
 export const FREE_ORDER_LIMIT = 10;
 export const PRO_PRICE_CENTS = 2900;
-/** Moncleur Pro est offert les mois où l'atelier livre moins de 5 bouquets. */
+/** Felor Pro est offert les mois où l'atelier livre moins de 5 bouquets. */
 export const PRO_FREE_BELOW = 5;
 
 export const CATALOG: Recipe[] = [
@@ -35,7 +35,7 @@ export const CATALOG: Recipe[] = [
       { label: "Feuillage saisonnier", qty: 5 },
     ],
     palette: ["#e23f6b", "#f4b73f", "#fbe3e8", "#7aa37f"],
-    packaging: "Papier de soie poudré, ruban satin Moncleur",
+    packaging: "Papier de soie poudré, ruban satin Felor",
     size: "Ø 35 cm · hauteur 45 cm",
     notes: "Composition déstructurée, mouvement asymétrique. Carte message manuscrite.",
   },

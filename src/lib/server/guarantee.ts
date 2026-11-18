@@ -105,7 +105,7 @@ export async function respondToOffer(db: DB, a: { orderId: string; ownerId: stri
   const ctx = await loadContext(db);
   const { data: fRow } = await db.from("florists").select("id, saas_plan, completed_orders").eq("owner_id", a.ownerId).single();
   if (!fRow) throw fail(403, "Aucun atelier associé à ce compte");
-  if (a.accept && isLocked({ saasPlan: fRow.saas_plan, completedOrders: fRow.completed_orders })) throw fail(402, "Activez Moncleur Pro pour accepter de nouvelles commandes");
+  if (a.accept && isLocked({ saasPlan: fRow.saas_plan, completedOrders: fRow.completed_orders })) throw fail(402, "Activez Felor Pro pour accepter de nouvelles commandes");
   const input = { orders: ctx.orders, florists: ctx.florists, recipients: ctx.recipients, orderId: a.orderId, floristId: fRow.id as string };
   const r = a.accept ? acceptOffer(input) : declineOffer({ ...input, reason: a.reason?.slice(0, 80) });
   if (r.error) throw fail(409, r.error);
@@ -127,7 +127,7 @@ export async function assignByOps(db: DB, orderId: string, floristId: string) {
   const next = assignManually(o, f, ctx.recipients.find((r) => r.id === o.recipientId));
   const { error } = await db.from("orders").update(guaranteeColumns(next)).eq("id", orderId).eq("status", o.status);
   if (error) throw error;
-  await recordEvents(db, [{ kind: "accepted", orderId, floristIds: [f.id], audience: "florist", text: `L'équipe Moncleur vous a confié une commande du ${next.deliveryDate}. Elle est confirmée.`, at: new Date().toISOString() }]);
+  await recordEvents(db, [{ kind: "accepted", orderId, floristIds: [f.id], audience: "florist", text: `L'équipe Felor vous a confié une commande du ${next.deliveryDate}. Elle est confirmée.`, at: new Date().toISOString() }]);
   return { ok: true as const };
 }
 
@@ -168,15 +168,15 @@ export async function recordEvents(db: DB, events: GuaranteeEvent[]) {
   ]);
   const florist = new Map((fl.data ?? []).map((f: any) => [f.id, { phone: f.phone as string | null, email: f.owner?.email as string | undefined }]));
   const customer = new Map((ord.data ?? []).map((o: any) => [o.id, o.user?.email as string | undefined]));
-  const ops = process.env.MONCLEUR_OPS_EMAIL;
+  const ops = process.env.FELOR_OPS_EMAIL;
 
   for (const e of events) {
-    const subject = SUBJECT[e.kind] ?? "Moncleur";
+    const subject = SUBJECT[e.kind] ?? "Felor";
     if (e.audience === "florist") {
       for (const id of e.floristIds) {
         const f = florist.get(id);
         if (f?.email) await notifyEmail(f.email, subject, `${e.text}\n\nRépondre en 1 clic : ${SITE_URL}/pro`);
-        if (SMS_KINDS.has(e.kind)) await sendSms(f?.phone, `Moncleur : ${e.text} ${SITE_URL}/pro`);
+        if (SMS_KINDS.has(e.kind)) await sendSms(f?.phone, `Felor : ${e.text} ${SITE_URL}/pro`);
       }
     } else if (e.audience === "ops") {
       if (ops) await notifyEmail(ops, subject, `${e.text}\n\n${SITE_URL}/admin/garantie`);

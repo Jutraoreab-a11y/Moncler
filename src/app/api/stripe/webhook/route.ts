@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         break;
       }
       case "invoice.created": {
-        // Moncleur Pro offert les mois où l'atelier livre moins de 5 bouquets
+        // Felor Pro offert les mois où l'atelier livre moins de 5 bouquets
         const inv = event.data.object as Stripe.Invoice & { parent?: { subscription_details?: { metadata?: Record<string, string> } } };
         const meta = inv.parent?.subscription_details?.metadata;
         if (meta?.kind === "florist_pro" && meta.florist_id && inv.status === "draft" && inv.billing_reason === "subscription_cycle") {
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
           const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("florist_id", meta.florist_id).eq("status", "delivered").gte("delivery_date", since).lt("delivery_date", until);
           if ((count ?? 0) < PRO_FREE_BELOW) {
             await stripe().invoiceItems.create(
-              { customer: inv.customer as string, invoice: inv.id!, amount: -inv.subtotal, currency: "eur", description: `Moncleur Pro offert : ${count ?? 0} livraison(s) ce mois-ci (moins de ${PRO_FREE_BELOW})` },
+              { customer: inv.customer as string, invoice: inv.id!, amount: -inv.subtotal, currency: "eur", description: `Felor Pro offert : ${count ?? 0} livraison(s) ce mois-ci (moins de ${PRO_FREE_BELOW})` },
               { idempotencyKey: `pro_free_${inv.id}` },
             );
           }

@@ -8,7 +8,7 @@
  *  +48 h   Toujours sans réponse : 1 point de manquement, la commande passe à l'atelier suivant (même règle).
  *  Refus   Pas de pénalité : la commande passe immédiatement à l'atelier suivant.
  *  J-2 18h Date limite pour accepter. Passé ce délai, la commande est ouverte aux 3 ateliers les plus proches,
- *          le premier qui accepte la prend (tour de 2 h, puis les 3 suivants). Personne : alerte équipe Moncleur.
+ *          le premier qui accepte la prend (tour de 2 h, puis les 3 suivants). Personne : alerte équipe Felor.
  *  Congés  Un atelier fermé ce jour-là (jour de fermeture ou congés déclarés) ne reçoit pas la proposition.
  *          S'il déclare une fermeture après avoir accepté, la commande repart tout de suite chez un voisin ;
  *          moins de 48 h avant la livraison, cela compte comme un manquement.
@@ -347,7 +347,7 @@ export function applyGuarantee(input: GuaranteeInput): GuaranteeResult {
       } else if (!o.acceptedAt && (!f.active || isSuspended(ctx.live(f), now))) {
         o = offer(release(o, ctx, f.active ? "Atelier suspendu" : "Atelier en pause"), ctx);
       } else if (f.saasPlan === "free" && f.completedOrders >= 10 && t - new Date(o.offer?.at ?? o.statusAt.assigned ?? ctx.at).getTime() >= hours(GUARANTEE.lockedGraceH)) {
-        ctx.emit("locked", o, [f.id], "florist", `${label(o, ctx)} confiée à un autre atelier : Moncleur Pro n'a pas été activé sous 24 h.`);
+        ctx.emit("locked", o, [f.id], "florist", `${label(o, ctx)} confiée à un autre atelier : Felor Pro n'a pas été activé sous 24 h.`);
         o = offer(release(o, ctx, "Offre découverte terminée, Pro non activé"), ctx);
       }
     }
@@ -440,7 +440,7 @@ function rollover(o: Order, ctx: Run, today: string): Order {
     handoffs: [...(o.handoffs ?? []), { from: o.floristId, to: null, at: ctx.at, reason: `Reportée au ${frShort(next)}` }],
   };
   ctx.emit("rollover", o, [], "customer", `Aucun atelier n'a pu composer votre ${label(o, ctx)} aujourd'hui. Il sera livré demain, ${frShort(next)}, sans frais. Vous préférez un remboursement ? Un clic depuis votre carnet.`);
-  // Prime de secours financée par Moncleur (aucun atelier défaillant à qui la retenir)
+  // Prime de secours financée par Felor (aucun atelier défaillant à qui la retenir)
   return offer(moved, ctx, { urgent: true, bonusCents: rescueBonusCents(moved) });
 }
 
@@ -517,7 +517,7 @@ export function guaranteeState(o: Order): "accepted" | "offered" | "reminded" | 
 /** Placement manuel par l'équipe (après un appel à l'atelier) : la commande est confirmée d'office. */
 export function assignManually(o: Order, f: Florist, r: { lat: number; lng: number } | undefined, now: Date = new Date()): Order {
   const at = now.toISOString();
-  const handoffs = o.floristId === f.id ? o.handoffs : [...(o.handoffs ?? []), { from: o.floristId, to: f.id, at, reason: "Placée par l'équipe Moncleur" }];
+  const handoffs = o.floristId === f.id ? o.handoffs : [...(o.handoffs ?? []), { from: o.floristId, to: f.id, at, reason: "Placée par l'équipe Felor" }];
   return {
     ...o,
     ...repriced(o, f),

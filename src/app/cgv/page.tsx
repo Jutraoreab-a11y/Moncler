@@ -10,8 +10,8 @@ export default function CGV() {
     <LegalPage title="Conditions générales de vente" updated="13 octobre 2026">
       <section>
         <h2>1. Qui sommes-nous</h2>
-        <p>Moncleur SAS, [capital], [adresse du siège], RCS [ville et numéro], TVA [numéro]. Contact : [e-mail du service client], [téléphone].</p>
-        <p>Moncleur met en relation des abonnés avec des artisans fleuristes indépendants qui composent et livrent les bouquets.</p>
+        <p>Felor SAS, [capital], [adresse du siège], RCS [ville et numéro], TVA [numéro]. Contact : [e-mail du service client], [téléphone].</p>
+        <p>Felor met en relation des abonnés avec des artisans fleuristes indépendants qui composent et livrent les bouquets.</p>
       </section>
 
       <section>

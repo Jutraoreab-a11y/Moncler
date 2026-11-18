@@ -1,5 +1,5 @@
 -- =====================================================================
--- MONCLEUR — Schéma PostgreSQL (Supabase)
+-- FELOR — Schéma PostgreSQL (Supabase)
 -- À exécuter dans l'éditeur SQL Supabase, ou via `supabase db push`.
 -- =====================================================================
 
@@ -90,7 +90,7 @@ insert into public.flower_catalog_recipes (plan_id, name, price_cents, florist_p
   'Bouquet rond, tiges coupées en biais, sachet nourricier inclus.'),
  ('signature', 'Le Signature', 4900, 2000, 1400,
   '[{"label":"Roses jardin","qty":7},{"label":"Renoncules","qty":5},{"label":"Lisianthus","qty":3},{"label":"Feuillage saisonnier","qty":5}]',
-  '{#e23f6b,#f4b73f,#fbe3e8,#7aa37f}', 'Papier de soie poudré, ruban satin Moncleur', 'Ø 35 cm · hauteur 45 cm',
+  '{#e23f6b,#f4b73f,#fbe3e8,#7aa37f}', 'Papier de soie poudré, ruban satin Felor', 'Ø 35 cm · hauteur 45 cm',
   'Composition déstructurée, mouvement asymétrique. Carte message manuscrite.'),
  ('prestige', 'Le Prestige', 7900, 3500, 2400,
   '[{"label":"Pivoines ou roses David Austin","qty":9},{"label":"Delphiniums","qty":4},{"label":"Hortensia","qty":2},{"label":"Branchages de saison","qty":4},{"label":"Feuillage noble","qty":6}]',
@@ -98,7 +98,7 @@ insert into public.flower_catalog_recipes (plan_id, name, price_cents, florist_p
   'Grand format, livré en bulle d''eau. Photo du bouquet envoyée au client avant départ.');
 
 -- ---------------------------------------------------------------------
--- florists : ateliers partenaires (Moncleur Pro)
+-- florists : ateliers partenaires (Felor Pro)
 -- ---------------------------------------------------------------------
 create table public.florists (
   id                       uuid primary key default gen_random_uuid(),
@@ -164,13 +164,13 @@ insert into public.bouquet_models (id, plan_id, name, tagline, stems, palette, p
   '{#ffffff,#f3efe6,#7aa37f}','Papier kraft, raphia naturel','Monochrome blanc, feuillage argenté. Idéal pour un remerciement.',3),
  ('m_jardin_ete','signature','Jardin d''Été','Pivoine, jaune soleil et rose vif',
   '[{"label":"Roses jardin","qty":7},{"label":"Renoncules","qty":5},{"label":"Lisianthus","qty":3},{"label":"Feuillage saisonnier","qty":5}]',
-  '{#e23f6b,#f4b73f,#fbe3e8,#7aa37f}','Papier de soie poudré, ruban satin Moncleur','Composition déstructurée, mouvement asymétrique. Carte manuscrite.',1),
+  '{#e23f6b,#f4b73f,#fbe3e8,#7aa37f}','Papier de soie poudré, ruban satin Felor','Composition déstructurée, mouvement asymétrique. Carte manuscrite.',1),
  ('m_corail','signature','Corail','Pêche, abricot et corail',
   '[{"label":"Roses pêche","qty":6},{"label":"Œillets corail","qty":5},{"label":"Alstroemerias abricot","qty":4},{"label":"Ruscus","qty":5}]',
-  '{#f28c6a,#f9c19b,#fde2d4,#8aa57a}','Papier de soie pêche, ruban satin Moncleur','Dégradé du plus soutenu au plus pâle, du centre vers l''extérieur.',2),
+  '{#f28c6a,#f9c19b,#fde2d4,#8aa57a}','Papier de soie pêche, ruban satin Felor','Dégradé du plus soutenu au plus pâle, du centre vers l''extérieur.',2),
  ('m_nuit_violette','signature','Nuit Violette','Lilas, prune et violet profond',
   '[{"label":"Roses mauves","qty":6},{"label":"Statices","qty":4},{"label":"Lisianthus violet","qty":4},{"label":"Eucalyptus populus","qty":5}]',
-  '{#8b6bb0,#e9ddf3,#4b2a5c,#9fb8a3}','Papier de soie lilas, ruban satin Moncleur','Contrastes de violets, quelques touches claires pour la lumière.',3),
+  '{#8b6bb0,#e9ddf3,#4b2a5c,#9fb8a3}','Papier de soie lilas, ruban satin Felor','Contrastes de violets, quelques touches claires pour la lumière.',3),
  ('m_grand_siecle','prestige','Grand Siècle','Généreux, profond, spectaculaire',
   '[{"label":"Pivoines ou roses David Austin","qty":9},{"label":"Delphiniums","qty":4},{"label":"Hortensia","qty":2},{"label":"Branchages de saison","qty":4},{"label":"Feuillage noble","qty":6}]',
   '{#b82a53,#e9ddf3,#ffffff,#2b1030,#5c8a64}','Boîte rigide aubergine + bulle d''eau','Grand format, livré en bulle d''eau. Photo envoyée au client avant départ.',1),
@@ -801,7 +801,7 @@ select f.id, f.shop_name, f.saas_plan, f.completed_orders,
 from public.florists f left join public.payouts p on p.florist_id = f.id
 group by f.id;
 
--- Livraisons par atelier et par mois (Moncleur Pro offert sous 5 livraisons)
+-- Livraisons par atelier et par mois (Felor Pro offert sous 5 livraisons)
 create or replace view public.florist_monthly_deliveries with (security_invoker = true) as
 select florist_id, date_trunc('month', delivery_date)::date as month, count(*) as delivered
 from public.orders where status = 'delivered' and florist_id is not null

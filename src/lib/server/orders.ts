@@ -255,7 +255,7 @@ export async function transitionOrder(db: DB, orderId: string, to: OrderStatus, 
   if (!actor.admin) {
     if (!f || f.owner_id !== actor.floristOwnerId) throw Object.assign(new Error("Cette commande ne vous est pas attribuée"), { status: 403 });
     if (f.saas_plan === "free" && f.completed_orders >= 10 && o.status === "assigned")
-      throw Object.assign(new Error("Activez Moncleur Pro pour traiter cette commande"), { status: 402 });
+      throw Object.assign(new Error("Activez Felor Pro pour traiter cette commande"), { status: 402 });
     if (o.status === "assigned" && !o.accepted_at) throw Object.assign(new Error("Acceptez d'abord la commande"), { status: 409 });
     if (!FLORIST_TRANSITIONS[o.status]?.includes(to)) throw Object.assign(new Error(`Transition ${o.status} → ${to} impossible`), { status: 409 });
     if (to === "preparing" && (o.payment_status === "pending" || o.payment_status === "failed"))

@@ -1,6 +1,8 @@
 {
   "crons": [
-    { "path": "/api/cron/dispatch", "schedule": "0 4 * * *" },
-    { "path": "/api/cron/guarantee", "schedule": "*/15 * * * *" }
+    {
+      "path": "/api/cron/check-escalations",
+      "schedule": "0 0 * * *"
+    }
   ]
 }

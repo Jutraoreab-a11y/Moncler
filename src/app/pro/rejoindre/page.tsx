@@ -60,7 +60,7 @@ export default function RejoindrePage() {
       <main className="px-4 py-10 sm:px-10">
         <div className="lg:hidden"><Logo /></div>
         <form onSubmit={submit} className="mx-auto mt-6 max-w-lg space-y-5 lg:mt-16">
-          <h2 className="font-display text-5xl">Rejoindre Moncleur Pro</h2>
+          <h2 className="font-display text-5xl">Rejoindre Felor Pro</h2>
           <p className="text-ink-soft">Trois minutes. Vous pourrez recevoir vos premières commandes dès demain.</p>
           <Field label="Nom de l'atelier"><input className={inputCls} value={f.shopName} onChange={(e) => setF({ ...f, shopName: e.target.value })} placeholder="Atelier Pétale" /></Field>
           <div className="grid gap-5 sm:grid-cols-2">

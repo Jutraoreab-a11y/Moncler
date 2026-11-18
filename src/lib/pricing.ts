@@ -1,5 +1,5 @@
 /**
- * Architecture tarifaire Moncleur — logique pure partagée démo / serveur.
+ * Architecture tarifaire Felor — logique pure partagée démo / serveur.
  *
  * OFFRES
  *  - Mensuel sans engagement (MONTHLY_RECURRING) : 29 / 49 / 79 € par mois, 1 bouquet par mois.

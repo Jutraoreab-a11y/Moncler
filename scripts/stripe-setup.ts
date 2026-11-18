@@ -1,5 +1,5 @@
 /**
- * Crée (ou retrouve) tous les produits et prix Stripe de Moncleur, identifiés par lookup_key.
+ * Crée (ou retrouve) tous les produits et prix Stripe de Felor, identifiés par lookup_key.
  * Idempotent : relancer le script ne crée pas de doublon.
  *
  *   STRIPE_SECRET_KEY=sk_test_… npm run stripe:setup
@@ -11,7 +11,7 @@
  *  - Parrainage                              coupon MONCLEUR_PARRAINAGE_10
  *  - Surclassement à tarif abonné            moncleur_upgrade_{from}_{to}
  *  - Extra tige noble                        moncleur_extra_stem_{renoncules|david_austin|pivoines}
- *  - Moncleur Pro (fleuristes)               moncleur_pro
+ *  - Felor Pro (fleuristes)               moncleur_pro
  */
 import Stripe from "stripe";
 import { CATALOG, PRO_PRICE_CENTS } from "../src/lib/catalog";
@@ -46,7 +46,7 @@ const monthly: Stripe.PriceCreateParams.Recurring = { interval: "month" };
 async function main() {
   for (const r of CATALOG) {
     const g = r.name.replace("Le ", "");
-    await ensure(STRIPE_LOOKUP.subscription("MONTHLY_RECURRING", r.planId), { name: `Moncleur Mensuel — ${g}`, metadata: { plan_type: "MONTHLY_RECURRING", plan_id: r.planId } }, r.priceCents, monthly, { commitment_period_months: "0" });
+    await ensure(STRIPE_LOOKUP.subscription("MONTHLY_RECURRING", r.planId), { name: `Felor Mensuel — ${g}`, metadata: { plan_type: "MONTHLY_RECURRING", plan_id: r.planId } }, r.priceCents, monthly, { commitment_period_months: "0" });
     // Mensuel : supplément occasion +30 % (le bouquet du mois livré le jour de l'occasion), facturé à J-3
     await ensure(STRIPE_LOOKUP.occasion(r.planId), { name: `+30 % Boost Event — ${g}`, metadata: { kind: "occasion_boost", plan_id: r.planId } }, occasionSurchargeCents(r.planId, CATALOG));
     // Carnet : date ajoutée en cours d'année, au tarif abonné (−15 %)
@@ -61,14 +61,14 @@ async function main() {
   for (const x of EXTRA_STEMS) {
     await ensure(STRIPE_LOOKUP.extraStem(x.id), { name: `Extra tige noble — ${x.label}`, metadata: { kind: "extra_stem", florist_budget_cents: String(x.budgetCents) } }, x.priceCents);
   }
-  await ensure(STRIPE_LOOKUP.pro, { name: "Moncleur Pro — commandes illimitées", metadata: { kind: "florist_pro" } }, PRO_PRICE_CENTS, monthly);
+  await ensure(STRIPE_LOOKUP.pro, { name: "Felor Pro — commandes illimitées", metadata: { kind: "florist_pro" } }, PRO_PRICE_CENTS, monthly);
 
   // Carnet : un produit unique, la mensualité (somme des dates au prix abonné ÷ 12) est passée à chaque souscription
   try {
     await stripe.products.retrieve("moncleur_carnet");
     console.log("✓ produit moncleur_carnet");
   } catch {
-    await stripe.products.create({ id: "moncleur_carnet", name: "Moncleur Carnet Occasions Clés", metadata: { plan_type: "SPECIAL_EVENTS_CARNET", commitment_period_months: "12" } });
+    await stripe.products.create({ id: "moncleur_carnet", name: "Felor Carnet Occasions Clés", metadata: { plan_type: "SPECIAL_EVENTS_CARNET", commitment_period_months: "12" } });
     console.log("+ produit moncleur_carnet");
   }
   // Parrainage : −10 € sur la première facture du filleul
@@ -76,7 +76,7 @@ async function main() {
     await stripe.coupons.retrieve("MONCLEUR_PARRAINAGE_10");
     console.log("✓ coupon MONCLEUR_PARRAINAGE_10");
   } catch {
-    await stripe.coupons.create({ id: "MONCLEUR_PARRAINAGE_10", amount_off: 1000, currency: "eur", duration: "once", name: "Parrainage Moncleur" });
+    await stripe.coupons.create({ id: "MONCLEUR_PARRAINAGE_10", amount_off: 1000, currency: "eur", duration: "once", name: "Parrainage Felor" });
     console.log("+ coupon MONCLEUR_PARRAINAGE_10");
   }
   console.log("\nPrix Stripe prêts.");

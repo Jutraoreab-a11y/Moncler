@@ -55,7 +55,7 @@ export default function ProPage() {
   const monthPayouts = state.payouts.filter((p) => p.floristId === florist.id && p.createdAt >= since);
   const monthRevenue = monthPayouts.reduce((s, p) => s + p.amountCents, 0);
   const pending = state.payouts.filter((p) => p.floristId === florist.id && p.status === "pending");
-  // Moncleur Pro offert les mois calmes
+  // Felor Pro offert les mois calmes
   const monthKey = iso(today).slice(0, 7);
   const deliveredThisMonth = state.orders.filter((o) => o.floristId === florist.id && o.status === "delivered" && o.deliveryDate.slice(0, 7) === monthKey).length;
   const proFree = deliveredThisMonth < PRO_FREE_BELOW;
@@ -128,7 +128,7 @@ export default function ProPage() {
     lastAt.current = latest || lastAt.current;
     // 11 h : alerte sonore (en plus du SMS)
     if (news.some((e) => e.kind === "day_alert" || e.kind === "critical_reassign")) chime();
-    news.slice(0, 2).forEach((e) => toast({ title: TITLES[e.kind] ?? "Moncleur", body: e.text, tone: ["expired", "day_missed", "day_alert", "critical_reassign"].includes(e.kind) ? "alert" : undefined }));
+    news.slice(0, 2).forEach((e) => toast({ title: TITLES[e.kind] ?? "Felor", body: e.text, tone: ["expired", "day_missed", "day_alert", "critical_reassign"].includes(e.kind) ? "alert" : undefined }));
   }, [state.guaranteeLog]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function advance(o: Order, to: OrderStatus) {
@@ -161,7 +161,7 @@ export default function ProPage() {
     }
     dispatch({ type: "activatePro", floristId: florist.id });
     chime();
-    toast({ title: "Moncleur Pro activé", body: "Commandes illimitées. Vos commandes en attente sont débloquées.", tone: "success" });
+    toast({ title: "Felor Pro activé", body: "Commandes illimitées. Vos commandes en attente sont débloquées.", tone: "success" });
   }
 
   return (
@@ -179,7 +179,7 @@ export default function ProPage() {
           )}
           <span className="hidden text-right text-sm sm:block">
             <span className="block font-semibold leading-tight">{florist.shopName}</span>
-            <span className="text-xs text-ink-soft">{florist.saasPlan === "pro" ? "Moncleur Pro" : "Offre découverte"}</span>
+            <span className="text-xs text-ink-soft">{florist.saasPlan === "pro" ? "Felor Pro" : "Offre découverte"}</span>
           </span>
         </div>
       }
@@ -191,7 +191,7 @@ export default function ProPage() {
             {florist.saasPlan === "pro" ? (
               <>
                 <p className="text-sm text-ink-soft">Abonnement</p>
-                <p className="mt-1 font-display text-3xl">Moncleur Pro</p>
+                <p className="mt-1 font-display text-3xl">Felor Pro</p>
                 <p className="mt-1 text-sm text-ink-soft">
                   {proFree
                     ? `${deliveredThisMonth} livraison${deliveredThisMonth > 1 ? "s" : ""} ce mois-ci : offert (moins de ${PRO_FREE_BELOW})`
@@ -244,7 +244,7 @@ export default function ProPage() {
                   {lockedOrders.length ? `${lockedOrders.length} commande${lockedOrders.length > 1 ? "s" : ""} vous attend${lockedOrders.length > 1 ? "ent" : ""}, soit ${euros(lockedValue)}.` : "Vos 10 commandes offertes sont utilisées."}
                 </h2>
                 <p className="mt-2 max-w-xl text-white/85">
-                  Activez Moncleur Pro pour les débloquer et continuer à recevoir les commandes de votre quartier : {euros(PRO_PRICE_CENTS)} par mois, offert les mois où vous livrez moins de {PRO_FREE_BELOW} bouquets. Sans activation, elles seront confiées à un autre atelier dans 24 h.
+                  Activez Felor Pro pour les débloquer et continuer à recevoir les commandes de votre quartier : {euros(PRO_PRICE_CENTS)} par mois, offert les mois où vous livrez moins de {PRO_FREE_BELOW} bouquets. Sans activation, elles seront confiées à un autre atelier dans 24 h.
                 </p>
               </div>
               <div className="text-center">
@@ -478,7 +478,7 @@ function OrderCard({ order, locked, fresh, onAdvance, onUnlock }: { order: Order
         <div className="absolute inset-0 grid place-items-center bg-card/40 p-4">
           <div className="text-center">
             <p className="font-semibold">Commande verrouillée · {euros(order.payoutCents ?? recipe.floristPayoutCents)} pour vous</p>
-            <Button className="mt-3" onClick={onUnlock}>Débloquer avec Moncleur Pro</Button>
+            <Button className="mt-3" onClick={onUnlock}>Débloquer avec Felor Pro</Button>
           </div>
         </div>
       )}
