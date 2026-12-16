@@ -8,6 +8,7 @@ import { CATALOG, euros, FREE_ORDER_LIMIT, PRO_PRICE_CENTS } from "@/lib/catalog
 import { MODELS, modelsOf } from "@/lib/models";
 import { addonPriceCents, CARNET_YEARLY_QUOTA, EXTRA_STEMS, subscriberPriceCents } from "@/lib/pricing";
 import { CoverageCheck } from "@/components/landing/coverage-check";
+import Promesse from "@/components/Promesse";
 
 const STEPS = [
   { t: "Ajoutez vos proches", d: "Une adresse, un code d'entrée, un numéro. Deux minutes par personne, une seule fois." },
@@ -71,6 +72,8 @@ export default function Home() {
             <HeroCarnet />
           </div>
         </section>
+
+        <Promesse />
 
         {/* ANNÉE */}
         <section aria-labelledby="annee" className="border-y border-line bg-card">
