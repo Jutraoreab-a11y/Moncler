@@ -51,7 +51,7 @@ begin
     new.id,
     new.email,
     new.raw_user_meta_data->>'first_name',
-    coalesce((new.raw_user_meta_data->>'role')::user_role, 'customer')
+    'customer'  -- jamais lu dans les données d'inscription : le visiteur pourrait se déclarer admin
   );
   return new;
 end $$;
