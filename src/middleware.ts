@@ -14,10 +14,11 @@ const GUARDS: [string, ("customer" | "florist" | "admin")[]][] = [
 ];
 
 export async function middleware(req: NextRequest) {
-  // HTTPS obligatoire (le proxy indique le protocole d'origine)
+  // HTTPS obligatoire sur l'adresse publique (nom de domaine, sans port) ; les appels internes de
+  // l'hébergeur (contrôle de démarrage, tâches planifiées) restent en http
   if (req.headers.get("x-forwarded-proto") === "http") {
     const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-    if (host && !/^(localhost|127\.)/.test(host)) return NextResponse.redirect(`https://${host}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+    if (host && /\.[a-z]{2,}$/i.test(host)) return NextResponse.redirect(`https://${host}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!url || process.env.NEXT_PUBLIC_DEMO_MODE === "true") return NextResponse.next();
