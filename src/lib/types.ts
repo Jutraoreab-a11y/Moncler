@@ -260,6 +260,8 @@ export interface Florist {
   dailyCapacity?: number;
   stripeConnected: boolean;
   active: boolean;
+  /** Atelier vérifié par l'équipe (absent en démo) ; false = en attente de validation */
+  approved?: boolean;
   /** Jours de fermeture chaque semaine (0 = dimanche … 6 = samedi) */
   closedWeekdays?: number[];
   /** Mobile pour les alertes SMS (propositions, rappel du matin, urgences) */

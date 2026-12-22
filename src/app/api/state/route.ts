@@ -11,7 +11,7 @@ import { STATE_VERSION, type AppState } from "@/lib/seed";
 export const GET = route(async () => {
   const { sb, user, profile } = await requireUser();
 
-  const [catalog, models, recipients, subscriptions, schedules, overrides, orders, florists, payouts, reminders, me, events] = await Promise.all([
+  const [catalog, models, recipients, subscriptions, schedules, overrides, orders, florists, payouts, reminders, me, events, waitlist] = await Promise.all([
     sb.from("flower_catalog_recipes").select("*"),
     sb.from("bouquet_models").select("*").order("sort"),
     sb.from("recipients").select("*"),
@@ -25,6 +25,8 @@ export const GET = route(async () => {
     sb.from("users").select("referral_code").eq("id", user.id).single(),
     // Journal de la garantie : l'admin voit tout, un atelier ce qui le concerne (RLS)
     sb.from("guarantee_events").select("*").order("created_at", { ascending: false }).limit(80),
+    // Liste d'attente : réservée à l'administration par la RLS
+    sb.from("waitlist").select("email, postal_code, created_at").limit(1000),
   ]);
 
   const own = (florists.data ?? []).find((f) => f.owner_id === user.id);
@@ -39,7 +41,7 @@ export const GET = route(async () => {
       referralCode: me.data?.referral_code ?? undefined,
     },
     reminders: (reminders.data ?? []).map(toReminder),
-    waitlist: [],
+    waitlist: (waitlist.data ?? []).map((w) => ({ email: w.email, postalCode: w.postal_code, at: w.created_at })),
     catalog: (catalog.data ?? []).map(toRecipe),
     models: (models.data ?? []).map(toModel),
     recipients: (recipients.data ?? []).map((r) => toRecipient(r, user.id)),

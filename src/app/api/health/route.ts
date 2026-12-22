@@ -3,9 +3,11 @@
  * Protégé par CRON_SECRET (en-tête Authorization: Bearer …).
  */
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/server/http";
+import { isCron } from "@/lib/server/secret";
 
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  if (!isCron(req)) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   const env = (k: string) => !!process.env[k];
   const checks: Record<string, boolean | string> = {
     supabase_url: env("NEXT_PUBLIC_SUPABASE_URL"),
@@ -19,9 +21,10 @@ export async function GET(req: Request) {
   try {
     const { supabaseAdmin } = await import("@/lib/supabase/server");
     const { error } = await supabaseAdmin().from("flower_catalog_recipes").select("plan_id").limit(1);
-    checks.supabase_query = error ? error.message : true;
+    checks.supabase_query = !error;
   } catch (e) {
-    checks.supabase_query = (e as Error).message;
+    checks.supabase_query = false;
+    logError("health base", e);
   }
   try {
     const { stripe, priceIdFor } = await import("@/lib/server/stripe");
@@ -29,7 +32,8 @@ export async function GET(req: Request) {
     checks.stripe_api = true;
     checks.stripe_prices = !!(await priceIdFor("moncleur_monthly_signature"));
   } catch (e) {
-    checks.stripe_api = (e as Error).message;
+    checks.stripe_api = false;
+    logError("health stripe", e);
   }
   const ok = Object.values(checks).every((v) => v === true);
   return NextResponse.json({ ok, checks }, { status: ok ? 200 : 503 });

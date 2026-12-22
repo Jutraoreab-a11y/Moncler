@@ -5,6 +5,7 @@
  * Idempotent : un passage supplémentaire ne renvoie ni rappel ni manquement déjà comptés.
  */
 import { NextResponse } from "next/server";
+import { isCron } from "@/lib/server/secret";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { processRefunds, runGuarantee } from "@/lib/server/guarantee";
 
@@ -12,7 +13,7 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCron(req)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
   const db = supabaseAdmin();

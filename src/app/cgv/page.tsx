@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
+import { legal, salesOpen } from "@/lib/server/legal";
 import { CATALOG, euros } from "@/lib/catalog";
 import { EXTRA_STEMS, RETRACTATION_DAYS, subscriberPriceCents, UPGRADE_PRICES } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Conditions générales de vente" };
 
+export const dynamic = "force-dynamic";
+
 export default function CGV() {
+  const l = legal();
+  const contact = l.email ?? "l'adresse indiquée dans les mentions légales";
   return (
-    <LegalPage title="Conditions générales de vente" updated="13 octobre 2026">
+    <LegalPage title="Conditions générales de vente" updated="22 décembre 2026" complete={salesOpen()}>
       <section>
         <h2>1. Qui sommes-nous</h2>
-        <p>Felor SAS, [capital], [adresse du siège], RCS [ville et numéro], TVA [numéro]. Contact : [e-mail du service client], [téléphone].</p>
+        <p>{l.name ?? "Felor"}{l.address && `, ${l.address}`}{l.registration && `, ${l.registration}`}{l.vat && `, TVA ${l.vat}`}.{l.email && ` Contact : ${[l.email, l.phone].filter(Boolean).join(", ")}.`}</p>
         <p>Felor met en relation des abonnés avec des artisans fleuristes indépendants qui composent et livrent les bouquets.</p>
       </section>
 
@@ -39,7 +44,7 @@ export default function CGV() {
       <section>
         <h2>4. Droit de rétractation</h2>
         <p>L&apos;abonné dispose de {RETRACTATION_DAYS} jours à compter de la souscription pour se rétracter, sans motif, depuis son espace. Tant qu&apos;aucun bouquet n&apos;a été livré, il est remboursé intégralement sous 14 jours.</p>
-        <p>Les fleurs étant des biens susceptibles de se détériorer rapidement, un bouquet déjà livré ne peut pas faire l&apos;objet d&apos;une rétractation (article L221-28 du Code de la consommation). [À valider : articulation avec la rétractation sur l&apos;abonnement.]</p>
+        <p>Les fleurs étant des biens susceptibles de se détériorer rapidement, un bouquet déjà livré ne peut pas faire l&apos;objet d&apos;une rétractation (article L221-28 du Code de la consommation).</p>
       </section>
 
       <section>
@@ -54,12 +59,12 @@ export default function CGV() {
 
       <section>
         <h2>7. Réclamations et médiation</h2>
-        <p>Toute réclamation peut être adressée à [e-mail du service client] dans les 48 heures suivant la livraison, photo à l&apos;appui. En cas de litige non résolu, l&apos;abonné peut recourir gratuitement au médiateur de la consommation : [nom et coordonnées du médiateur].</p>
+        <p>Toute réclamation peut être adressée à {contact} dans les 48 heures suivant la livraison, photo à l&apos;appui. En cas de litige non résolu, l&apos;abonné peut recourir gratuitement au médiateur de la consommation{l.mediator ? ` : ${l.mediator}` : ", désigné avant l'ouverture des ventes"}.</p>
       </section>
 
       <section>
         <h2>8. Données personnelles</h2>
-        <p>Les adresses et téléphones des destinataires servent uniquement à la livraison et sont transmis au fleuriste et au coursier pour cette seule finalité. Les dates importées dans les rappels restent privées. Droits d&apos;accès, de rectification et de suppression : [e-mail du délégué à la protection des données].</p>
+        <p>Les adresses et téléphones des destinataires servent uniquement à la livraison et sont transmis au fleuriste et au coursier pour cette seule finalité. Les dates importées dans les rappels restent privées. Droits d&apos;accès, de rectification et de suppression : {contact}.</p>
       </section>
 
       <section>

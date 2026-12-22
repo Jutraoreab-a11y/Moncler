@@ -809,3 +809,5 @@ group by 1, 2;
 
 -- Temps réel : le client suit sa commande, le fleuriste reçoit les nouvelles
 alter publication supabase_realtime add table public.orders;
+
+-- Puis exécuter supabase/migrations/20261222_securite_lancement.sql (gardes renforcées, validation des ateliers).

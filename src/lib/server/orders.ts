@@ -6,6 +6,7 @@ import { carnetMonthlyCents, CHARGE_LEAD_DAYS, CONFIRM_LEAD_DAYS, type ChargeLin
 import type { OrderStatus } from "@/lib/types";
 import { requestCourier } from "./courier";
 import { fromOrder, loadPlanning, toRecipe, toSchedule } from "./mappers";
+import { logError } from "./http";
 import { notifyCustomer } from "./notify";
 import { recordEvents } from "./guarantee";
 import { settleDebits, type GuaranteeEvent } from "@/lib/guarantee";
@@ -117,7 +118,7 @@ export async function chargeDue(db: DB) {
           `Modifier le message ou surclasser le bouquet en 1 clic : ${SITE_URL}/compte\n`,
       );
     } catch (e) {
-      console.error("[chargeDue]", o.id, e);
+      logError(`prélèvement ${o.id}`, e);
       await db.from("orders").update({ payment_status: "failed" }).eq("id", o.id);
       failed++;
       await notifyCustomer(user.email, `Paiement à mettre à jour pour ${label}`, `Le supplément pour « ${label} » (${who}) n'a pas pu être prélevé. Mettez à jour votre carte avant demain soir pour que le bouquet parte : ${SITE_URL}/compte`);

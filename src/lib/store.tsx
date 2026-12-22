@@ -14,6 +14,7 @@ import { acceptOffer, applyGuarantee, assignManually, declineOffer, parisAt, par
 import { buildSeed, STATE_VERSION, type AppState } from "./seed";
 import type { Closure, Reminder, BouquetModel, OccurrenceOverride, Order, OrderStatus, PlanId, Recipe, Recipient, Schedule, Subscription } from "./types";
 import { pickModel } from "./models";
+import { usePathname } from "next/navigation";
 import { api, isDemo } from "./api-client";
 
 const KEY = "felor-demo";
@@ -49,6 +50,7 @@ type Action =
   | { type: "addClosure"; floristId: string; closure: Closure }
   | { type: "removeClosure"; floristId: string; closureId: string }
   | { type: "clearStrikes"; floristId: string }
+  | { type: "approveFlorist"; floristId: string }
   | { type: "tick" }
   /** Démo : vieillit les propositions de N heures (rappel à 24 h, bascule à 48 h) */
   | { type: "timeTravel"; hours: number }
@@ -262,6 +264,8 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, reminders: s.reminders.filter((r) => r.id !== a.id) };
     case "waitlist":
       return { ...s, waitlist: [...s.waitlist, { email: a.email, postalCode: a.postalCode, at: now }] };
+    case "approveFlorist":
+      return { ...s, florists: s.florists.map((f) => (f.id === a.floristId ? { ...f, approved: true, active: true } : f)) };
     case "addFlorist":
       return runEngine({ ...s, florists: [...s.florists, a.florist], currentFloristId: a.florist.id });
     case "floristPatch":
@@ -276,12 +280,25 @@ interface Ctx {
   today: string;
 }
 
+/** Production : aucun client, atelier ou commande fictif, même pendant le chargement. */
+const blank = (): AppState => ({ ...buildSeed(), customer: { firstName: "", email: "", since: "" }, florists: [], recipients: [], subscriptions: [], schedules: [], orders: [], payouts: [], reminders: [], waitlist: [], overrides: {}, guaranteeLog: [], currentFloristId: "" });
+
+/** Espaces réservés : rien ne s'affiche avant l'arrivée des vraies données. */
+const isPrivate = (path: string) => ["/compte", "/pro", "/admin", "/rappels"].some((p) => path === p || path.startsWith(`${p}/`)) && !path.startsWith("/pro/rejoindre");
+
+/** Actions dont le résultat est calculé par le serveur (identifiants, attribution, prix). */
+const RELOAD = new Set<Action["type"]>(["addOccasion", "addReminders", "addClosure", "acceptOffer", "declineOffer", "dispatchAll", "approveFlorist", "subscription", "override"]);
+
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, rawDispatch] = useReducer(reducer, undefined, () => buildSeed());
+  const [state, rawDispatch] = useReducer(reducer, undefined, () => (isDemo ? buildSeed() : blank()));
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
+  const reload = useRef<() => unknown>(() => {});
+  const [failed, setFailed] = useState(false);
+  const [refused, setRefused] = useState("");
+  const path = usePathname();
 
   // Production : état chargé depuis Supabase + temps réel sur les commandes
   useEffect(() => {
@@ -289,33 +306,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     // Espaces réservés : sans session, on renvoie vers la connexion. Ailleurs (accueil,
     // tunnel, page destinataire, rappels), on charge seulement les données publiques.
-    const PROTECTED = ["/compte", "/pro", "/admin", "/rappels"];
-    const isProtected = () => PROTECTED.some((p) => location.pathname.startsWith(p)) && !location.pathname.startsWith("/pro/rejoindre");
-    const empty: Partial<AppState> = { recipients: [], subscriptions: [], schedules: [], orders: [], payouts: [], reminders: [], waitlist: [], overrides: {} };
     const load = () =>
       fetch("/api/state")
         .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-        .then((st: AppState) => alive && (rawDispatch({ type: "hydrate", state: st }), setReady(true)))
-        .catch(async () => {
+        .then((st: AppState) => alive && (rawDispatch({ type: "hydrate", state: st }), setReady(true), setFailed(false)))
+        .catch(async (r) => {
           if (!alive) return;
-          if (isProtected()) {
+          // Coupure passagère : on garde l'écran en place, l'actualisation suivante reprendra
+          if (isPrivate(location.pathname) && !(r instanceof Response && r.status === 401)) {
+            setFailed(true);
+            return;
+          }
+          if (isPrivate(location.pathname)) {
             location.assign(`/connexion?next=${encodeURIComponent(location.pathname)}`);
             return;
           }
           const pub = await fetch("/api/public").then((r) => (r.ok ? r.json() : null)).catch(() => null);
-          if (pub && alive) rawDispatch({ type: "hydrate", state: { ...buildSeed(), ...empty, ...pub, customer: { firstName: "", email: "", since: "" } } as AppState });
+          if (pub && alive) rawDispatch({ type: "hydrate", state: { ...blank(), ...pub } });
           setReady(true);
         });
     load();
-    let cleanup = () => {};
-    import("./supabase/browser").then(({ supabaseBrowser }) => {
-      const sb = supabaseBrowser();
-      const ch = sb.channel("orders").on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load()).subscribe();
-      cleanup = () => void sb.removeChannel(ch);
-    });
+    reload.current = load;
+    // Suivi des commandes : actualisation chaque minute quand l'espace est affiché
+    const timer = setInterval(() => {
+      if (isPrivate(location.pathname) && document.visibilityState === "visible") void load();
+    }, 60_000);
     return () => {
       alive = false;
-      cleanup();
+      clearInterval(timer);
     };
   }, []);
 
@@ -359,11 +377,49 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useCallback((a: Action, opts?: { local?: boolean }) => {
     rawDispatch(a);
     // En production, on réplique l'action côté serveur (optimistic UI), sauf si elle y est déjà passée.
-    if (!isDemo && !opts?.local) void api.sync(a).catch(() => {});
+    if (!isDemo && !opts?.local) {
+      void api.sync(a).then(
+        () => (RELOAD.has(a.type) ? reload.current() : undefined),
+        (e: Error) => {
+          // Refus du serveur : on le dit et on revient à l'état réel
+          setRefused(e.message);
+          setTimeout(() => setRefused(""), 6000);
+          void reload.current();
+        },
+      );
+    }
   }, []);
 
   const value = useMemo(() => ({ state, ready, dispatch, today: iso(startOfDay()) }), [state, ready, dispatch]);
-  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+
+  const waiting = !isDemo && isPrivate(path) && !ready;
+  const noShop = !isDemo && ready && (path === "/pro" || path.startsWith("/pro/boutique")) && !state.florists.some((f) => f.id === state.currentFloristId);
+  return (
+    <StoreCtx.Provider value={value}>
+      {waiting || noShop ? (
+        <main className="grid min-h-dvh place-items-center bg-ink px-6 text-center text-paper">
+          {waiting ? (
+            failed ? (
+              <div>
+                <p className="font-display text-3xl">Connexion interrompue</p>
+                <button className="mt-4 rounded-full bg-paper px-5 py-2.5 font-semibold text-ink" onClick={() => location.reload()}>Réessayer</button>
+              </div>
+            ) : (
+              <p role="status" className="text-paper/75">Chargement…</p>
+            )
+          ) : (
+            <div>
+              <p className="font-display text-3xl">Aucun atelier sur ce compte</p>
+              <a className="mt-4 inline-block rounded-full bg-paper px-5 py-2.5 font-semibold text-ink" href="/pro/rejoindre">Inscrire mon atelier</a>
+            </div>
+          )}
+        </main>
+      ) : (
+        children
+      )}
+      {refused && <p role="alert" className="fixed bottom-4 left-1/2 z-[110] w-[min(92vw,380px)] -translate-x-1/2 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-xl">{refused}</p>}
+    </StoreCtx.Provider>
+  );
 }
 
 export function useStore() {

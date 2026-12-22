@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/dispatch — tâche planifiée quotidienne (Vercel Cron, voir vercel.json).
+ * GET /api/cron/dispatch — tâche planifiée quotidienne (vercel.json, lu par FAUCONDEV).
  *  J-7 : génère / met à jour les commandes (fusion, quotas Carnet, options) et les attribue.
  *  J-3 : prélève les suppléments et notifie l'abonné (modifier le message, surclasser).
  *  J-1 : confirme les commandes payées, annule celles dont le supplément a échoué.
@@ -8,6 +8,7 @@
  *  + rappels gratuits à J-7, renouvellement annuel des Carnets (mensualité recalculée).
  */
 import { NextResponse } from "next/server";
+import { isCron } from "@/lib/server/secret";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { chargeDue, confirmDue, dispatchDue, remindersDue, renewCarnets } from "@/lib/server/orders";
 
@@ -15,7 +16,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCron(req)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
   const db = supabaseAdmin();

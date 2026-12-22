@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { acceptOffer, addDaysISO, applyGuarantee, assignManually, declineOffer, parisDate, type GuaranteeEvent } from "@/lib/guarantee";
 import { isLocked } from "@/lib/matching";
 import type { Florist, Order } from "@/lib/types";
-import { fail } from "./http";
+import { fail, logError } from "./http";
 import { guaranteeColumns, toFlorist, toOrder } from "./mappers";
 import { notifyCustomer, notifyEmail, sendSms } from "./notify";
 import { SITE_URL, stripe } from "./stripe";
@@ -180,7 +180,7 @@ export async function recordEvents(db: DB, events: GuaranteeEvent[]) {
       }
     } else if (e.audience === "ops") {
       if (ops) await notifyEmail(ops, subject, `${e.text}\n\n${SITE_URL}/admin/garantie`);
-      else console.warn("[garantie]", e.text);
+      else logError("garantie", { message: `alerte ${e.kind} sans adresse d'équipe` });
     } else {
       const to = customer.get(e.orderId);
       if (to) await notifyCustomer(to, subject, `${e.text}\n\nVotre carnet : ${SITE_URL}/compte`);
@@ -189,7 +189,7 @@ export async function recordEvents(db: DB, events: GuaranteeEvent[]) {
   const rows = events.filter((e) => UUID.test(e.orderId)).map((e) => ({ order_id: e.orderId, kind: e.kind, audience: e.audience, florist_ids: e.floristIds, text: e.text, notified_at: new Date().toISOString() }));
   if (rows.length) {
     const { error } = await db.from("guarantee_events").insert(rows);
-    if (error) console.error("[garantie] journal", error);
+    if (error) logError("garantie journal", error);
   }
 }
 
@@ -228,7 +228,7 @@ export async function processRefunds(db: DB) {
       );
       done++;
     } catch (e) {
-      console.error("[garantie] remboursement", o.id, e);
+      logError(`remboursement ${o.id}`, e);
     }
   }
   return { refunded: done };

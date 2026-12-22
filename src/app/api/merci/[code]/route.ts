@@ -39,7 +39,7 @@ export const GET = route(async (_req: Request, ctx: { params: Promise<{ code: st
     alreadyThanked: !!o.thanks,
     referralCode: o.user.referral_code,
   };
-});
+}, { perMinute: 20 });
 
 export const POST = route(async (req: Request, ctx: { params: Promise<{ code: string }> }) => {
   const code = (await ctx.params).code.toUpperCase();
@@ -58,4 +58,4 @@ export const POST = route(async (req: Request, ctx: { params: Promise<{ code: st
     `« ${clean} »\n\n— ${o.recipient.first_name}, à propos du bouquet livré le ${o.delivery_date}.\n\nVoir dans votre carnet : ${SITE_URL}/compte`,
   );
   return { ok: true };
-});
+}, { perMinute: 5 });

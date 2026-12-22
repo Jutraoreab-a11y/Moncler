@@ -7,10 +7,12 @@
  *                            dates clés uniquement, 1 par mois, 12 par an
  * Le contenu du tunnel est stocké dans checkout_drafts puis matérialisé par le webhook.
  */
-import { supabaseAdmin } from "@/lib/supabase/server";
-import { fail, route } from "@/lib/server/http";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
+import { fail, isDate, isEmail, num, route, text } from "@/lib/server/http";
 import { carnetLineItem, referralCouponId, SITE_URL, stripe, subscriptionLineItem } from "@/lib/server/stripe";
-import { toRecipe } from "@/lib/server/mappers";
+import { salesOpen } from "@/lib/server/legal";
+import { matchFlorist } from "@/lib/matching";
+import { toFlorist, toRecipe } from "@/lib/server/mappers";
 import { carnetIssues, carnetMonthlyCents, CARNET_EVENTS, monthlyOccasionIssues, PLAN_ORDER } from "@/lib/pricing";
 import type { EventType, PlanId, PlanType } from "@/lib/types";
 
@@ -27,10 +29,28 @@ export const POST = route(async (req: Request) => {
   const body = (await req.json()) as Body;
   const planType: PlanType = body.planType === "SPECIAL_EVENTS_CARNET" ? "SPECIAL_EVENTS_CARNET" : "MONTHLY_RECURRING";
   const carnet = planType === "SPECIAL_EVENTS_CARNET";
-  if (!body?.customer?.email || !/\S+@\S+\.\S+/.test(body.customer.email)) throw fail(400, "E-mail invalide");
-  if (!body.recipient?.address || !body.recipient.phone) throw fail(400, "Adresse et téléphone du destinataire requis");
-  if (!body.schedules?.length) throw fail(400, "Choisissez au moins une date");
-  if (body.schedules.some((s) => (s.message ?? "").length > 200)) throw fail(400, "Message trop long (200 caractères max)");
+  if (!salesOpen()) throw fail(409, "Les ventes ouvrent très bientôt. Laissez votre e-mail sur la page d'accueil pour être prévenu.");
+  if (!isEmail(body?.customer?.email)) throw fail(400, "E-mail invalide");
+  const email = body.customer.email.toLowerCase();
+  const customer = { firstName: text(body.customer.firstName, "Votre prénom", 60), email };
+  const r = body.recipient ?? ({} as Body["recipient"]);
+  const recipient = {
+    firstName: text(r.firstName, "Prénom du destinataire", 60),
+    lastName: text(r.lastName, "Nom du destinataire", 60),
+    relation: String(r.relation ?? "").slice(0, 40),
+    address: text(r.address, "Adresse", 160, 4),
+    postalCode: text(r.postalCode, "Code postal", 5, 5),
+    city: text(r.city, "Ville", 80),
+    lat: num(r.lat, "Adresse", 41, 52),
+    lng: num(r.lng, "Adresse", -6, 10),
+    phone: text(r.phone, "Téléphone", 20, 10),
+    accessNotes: String(r.accessNotes ?? "").slice(0, 300),
+  };
+  if (!Array.isArray(body.schedules) || !body.schedules.length || body.schedules.length > 13) throw fail(400, "Choisissez entre une et douze dates");
+  if (!PLAN_ORDER.includes(body.planId) || body.schedules.some((s) => !PLAN_ORDER.includes(s.planId))) throw fail(400, "Formule inconnue");
+  if (body.schedules.some((s) => s.date !== undefined && !isDate(s.date))) throw fail(400, "Date invalide");
+  if (body.schedules.some((s) => String(s.label ?? "").length > 80)) throw fail(400, "Libellé trop long");
+  if (body.schedules.some((s) => String(s.message ?? "").length > 200)) throw fail(400, "Message trop long (200 caractères max)");
   // Mensuel : une seule gamme. Carnet : chaque date a sa propre taille.
   if (!carnet && body.schedules.some((s) => s.planId !== body.planId)) throw fail(400, "Toutes les dates suivent la gamme de l'abonnement");
   if (body.schedules.some((s) => s.upgradeTo && PLAN_ORDER.indexOf(s.upgradeTo) <= PLAN_ORDER.indexOf(s.planId))) throw fail(400, "Surclassement vers une gamme supérieure uniquement");
@@ -50,6 +70,10 @@ export const POST = route(async (req: Request) => {
   }
 
   const db = supabaseAdmin();
+  // Aucun paiement sans atelier capable de livrer cette adresse
+  const { data: ateliers } = await db.from("florists").select("*, closures:florist_closures(*), strikes:florist_strikes(*), debits:florist_debits(*)").eq("active", true);
+  if (!matchFlorist((ateliers ?? []).map(toFlorist), recipient)) throw fail(409, "Aucun atelier ne livre encore cette adresse. Laissez votre e-mail, on vous prévient dès l'ouverture.");
+
   const { data: catalogRows } = await db.from("flower_catalog_recipes").select("*");
   const catalog = (catalogRows ?? []).map(toRecipe);
   const recipe = catalogRows?.find((c) => c.plan_id === body.planId);
@@ -60,8 +84,8 @@ export const POST = route(async (req: Request) => {
   // Parrainage : code d'un abonné existant → −10 € sur le premier mois
   let referrerId: string | null = null;
   if (body.referral) {
-    const { data: ref } = await db.from("users").select("id, email").eq("referral_code", body.referral.toUpperCase()).maybeSingle();
-    if (ref && ref.email !== body.customer.email.toLowerCase()) referrerId = ref.id;
+    const { data: ref } = await db.from("users").select("id, email").eq("referral_code", String(body.referral).slice(0, 12).toUpperCase()).maybeSingle();
+    if (ref && ref.email !== email) referrerId = ref.id;
   }
 
   // Mode fixe : le modèle doit exister, être actif et appartenir à la gamme livrée
@@ -75,10 +99,16 @@ export const POST = route(async (req: Request) => {
     }
   }
 
-  const { data: draft, error } = await db.from("checkout_drafts").insert({ email: body.customer.email.toLowerCase(), payload: { ...body, planType, monthlyCents, referrerId } }).select("id").single();
+  // Adresse déjà cliente : la carte enregistrée n'est utilisable que par son titulaire connecté
+  const { data: existing } = await db.from("users").select("id, stripe_customer_id").eq("email", email).maybeSingle();
+  if (existing?.stripe_customer_id) {
+    const { data: session } = await (await supabaseServer()).auth.getUser();
+    if (session.user?.id !== existing.id) throw fail(401, "Connectez-vous à votre carnet pour ajouter un abonnement avec cette adresse.");
+  }
+
+  const { data: draft, error } = await db.from("checkout_drafts").insert({ email, payload: { planType, planId: body.planId, customer, recipient, schedules: body.schedules, monthlyCents, referrerId } }).select("id").single();
   if (error) throw error;
 
-  const { data: existing } = await db.from("users").select("stripe_customer_id").eq("email", body.customer.email.toLowerCase()).maybeSingle();
   const metadata = {
     kind: "b2c",
     draft_id: draft.id,
@@ -117,8 +147,8 @@ export const POST = route(async (req: Request) => {
     },
     success_url: `${SITE_URL}/compte?bienvenue=1`,
     cancel_url: `${SITE_URL}/abonnement?offre=${carnet ? "carnet" : "mensuel"}&formule=${body.planId}`,
-    ...(existing?.stripe_customer_id ? { customer: existing.stripe_customer_id } : { customer_email: body.customer.email }),
+    ...(existing?.stripe_customer_id ? { customer: existing.stripe_customer_id } : { customer_email: email }),
   });
 
   return { url: session.url };
-});
+}, { perMinute: 10 });

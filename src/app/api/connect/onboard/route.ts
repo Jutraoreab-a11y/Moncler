@@ -3,7 +3,7 @@ import { requireUser, supabaseAdmin } from "@/lib/supabase/server";
 import { fail, route } from "@/lib/server/http";
 import { SITE_URL, stripe } from "@/lib/server/stripe";
 
-export const POST = route(async () => {
+export const POST = route(async (_req: Request) => {
   const { sb, user } = await requireUser();
   const { data: f } = await sb.from("florists").select("id, shop_name, stripe_account_id").eq("owner_id", user.id).single();
   if (!f) throw fail(404, "Aucun atelier associé à ce compte");
@@ -30,4 +30,4 @@ export const POST = route(async () => {
     return_url: `${SITE_URL}/pro/boutique?connect=1`,
   });
   return { url: link.url };
-});
+}, { perMinute: 10 });

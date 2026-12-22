@@ -13,7 +13,7 @@ export interface AddressHit {
 }
 
 /**
- * Autocomplétion via la Base Adresse Nationale (api-adresse.data.gouv.fr) :
+ * Autocomplétion via la Base Adresse Nationale (data.geopf.fr) :
  * gratuite, sans clé, CORS ouvert. Renvoie aussi les coordonnées pour le matching.
  */
 export function AddressInput({ value, onChange, onPick }: { value: string; onChange: (v: string) => void; onPick: (h: AddressHit) => void }) {
@@ -34,7 +34,7 @@ export function AddressInput({ value, onChange, onPick }: { value: string; onCha
     const ctl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(value)}&limit=5&type=housenumber`, { signal: ctl.signal });
+        const r = await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(value)}&limit=5&type=housenumber`, { signal: ctl.signal });
         const j = await r.json();
         setHits(
           (j.features ?? []).map((f: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }) => ({

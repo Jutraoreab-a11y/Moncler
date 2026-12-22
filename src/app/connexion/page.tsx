@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bouquet } from "@/components/bloom";
 import { Button, Field, inputCls, Logo } from "@/components/ui";
 import { isDemo } from "@/lib/api-client";
+
+const SENT = "Consultez votre boîte de réception : si cette adresse peut être inscrite, un lien de confirmation vient de partir. Déjà un compte ? Connectez-vous.";
 
 export default function ConnexionPage() {
   const [email, setEmail] = useState("");
@@ -12,6 +14,11 @@ export default function ConnexionPage() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("lien")) setInfo("Lien déjà utilisé, expiré ou ouvert dans un autre navigateur. Si vous venez de confirmer votre adresse, connectez-vous.");
+  }, []);
 
   const nextPath = () => {
     const next = new URLSearchParams(location.search).get("next") ?? "/compte";
@@ -38,15 +45,33 @@ export default function ConnexionPage() {
     setBusy(true);
     const { supabaseBrowser } = await import("@/lib/supabase/browser");
     const auth = supabaseBrowser().auth;
-    const { error } = creating ? await auth.signUp({ email, password }) : await auth.signInWithPassword({ email, password });
-    if (!error) {
-      location.assign(nextPath());
+    if (creating) {
+      const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}` } });
+      if (data.session) return location.assign(nextPath());
+      setBusy(false);
+      // Même réponse que l'adresse soit déjà inscrite ou non : on ne révèle pas qui a un compte
+      if (!error || error.code === "user_already_exists") {
+        setCreating(false);
+        setPassword("");
+        setInfo(SENT);
+      } else setError("Création impossible pour le moment. Vérifiez l'adresse et le mot de passe, ou réessayez dans une minute.");
       return;
     }
+    const { error } = await auth.signInWithPassword({ email, password });
+    if (!error) return location.assign(nextPath());
     setBusy(false);
-    if (error.code === "user_already_exists") setError("Un compte existe déjà avec cette adresse. Connectez-vous, ou passez par Google.");
-    else if (error.code === "invalid_credentials") setError("E-mail ou mot de passe incorrect.");
-    else setError(creating ? "Création impossible. Vérifiez l'adresse et le mot de passe." : "Connexion impossible pour le moment. Réessayez.");
+    setError(error.code === "email_not_confirmed" ? "Confirmez d'abord votre adresse avec le lien reçu par e-mail." : error.code === "invalid_credentials" ? "E-mail ou mot de passe incorrect." : "Connexion impossible pour le moment. Réessayez dans une minute.");
+  }
+
+  async function forgot() {
+    setError("");
+    setInfo("");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Indiquez d'abord votre e-mail.");
+    setBusy(true);
+    const { supabaseBrowser } = await import("@/lib/supabase/browser");
+    await supabaseBrowser().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/callback?next=/auth/mot-de-passe` });
+    setBusy(false);
+    setInfo("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient de partir. Pensez à regarder les indésirables.");
   }
 
   return (
@@ -78,9 +103,11 @@ export default function ConnexionPage() {
             <Field label={creating ? "Mot de passe (8 caractères minimum)" : "Mot de passe"}>
               <input type="password" required minLength={creating ? 8 : undefined} className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? "new-password" : "current-password"} />
             </Field>
+            {info && <p role="status" className="rounded-2xl bg-ink px-4 py-3 text-sm text-paper">{info}</p>}
             {error && <p role="alert" className="text-sm text-peony-deep">{error}</p>}
             <Button type="submit" className="w-full" size="lg" disabled={busy}>{creating ? "Créer mon compte" : "Se connecter"}</Button>
-            <button type="button" className="w-full text-center text-sm font-semibold underline underline-offset-4" onClick={() => { setCreating(!creating); setError(""); }}>
+            {!creating && <button type="button" className="w-full text-center text-sm text-ink-soft underline underline-offset-4" onClick={forgot} disabled={busy}>Mot de passe oublié</button>}
+            <button type="button" className="w-full text-center text-sm font-semibold underline underline-offset-4" onClick={() => { setCreating(!creating); setError(""); setInfo(""); }}>
               {creating ? "J'ai déjà un compte" : "Créer un compte"}
             </button>
           </form>

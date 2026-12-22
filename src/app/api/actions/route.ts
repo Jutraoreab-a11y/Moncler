@@ -5,7 +5,7 @@
  */
 import type { Action } from "@/lib/store";
 import { requireUser, supabaseAdmin } from "@/lib/supabase/server";
-import { fail, route } from "@/lib/server/http";
+import { dbFail, fail, isDate, isUuid, num, route, text } from "@/lib/server/http";
 import { dispatchDue, transitionOrder } from "@/lib/server/orders";
 import { toSchedule } from "@/lib/server/mappers";
 import { canRetract, carnetIssues, monthlyOccasionIssues } from "@/lib/pricing";
@@ -16,6 +16,7 @@ import { assignByOps, respondToOffer, runGuarantee } from "@/lib/server/guarante
 
 export const POST = route(async (req: Request) => {
   const a = (await req.json()) as Action;
+  if (!a || typeof a.type !== "string") throw fail(400, "Requête invalide");
   const { sb, user, profile } = await requireUser();
   const admin = profile.role === "admin";
   const asAdmin = () => {
@@ -36,7 +37,7 @@ export const POST = route(async (req: Request) => {
 
     case "editSchedule": {
       const patch: Record<string, unknown> = {};
-      if (a.patch.message !== undefined) patch.message = a.patch.message.slice(0, 200);
+      if (a.patch.message !== undefined) patch.message = String(a.patch.message ?? "").slice(0, 200);
       // La gamme suit l'abonnement : on change la taille d'une occasion via upgradeTo
       if ("upgradeTo" in a.patch) patch.upgrade_to = a.patch.upgradeTo ?? null;
       if ("extraStemId" in a.patch) patch.extra_stem = a.patch.extraStemId ?? null;
@@ -51,7 +52,7 @@ export const POST = route(async (req: Request) => {
         }
       }
       const { error: upErr } = await sb.from("schedules").update(patch).eq("id", a.id);
-      if (upErr) throw fail(400, upErr.message);
+      if (upErr) throw dbFail(upErr);
       if ("upgradeTo" in a.patch || "extraStemId" in a.patch) await dispatchDue(supabaseAdmin(), { userId: user.id });
       if (patch.message !== undefined) {
         await supabaseAdmin().from("orders").update({ message: patch.message }).eq("schedule_id", a.id).eq("user_id", user.id).in("status", ["scheduled", "assigned"]);
@@ -114,7 +115,8 @@ export const POST = route(async (req: Request) => {
 
     case "override": {
       // Réglage d'une livraison précise : surclassement ponctuel, extra tige, garder deux livraisons
-      const [scheduleId, date] = a.key.split("@");
+      const [scheduleId, date] = String(a.key).split("@");
+      if (!isUuid(scheduleId) || !isDate(date)) throw fail(400, "Date invalide");
       const { data: sch } = await sb.from("schedules").select("id").eq("id", scheduleId).single();
       if (!sch) throw fail(404, "Date introuvable");
       const { data: cur } = await sb.from("occurrence_overrides").select("*").eq("schedule_id", scheduleId).eq("occurrence_date", date).maybeSingle();
@@ -123,7 +125,7 @@ export const POST = route(async (req: Request) => {
       if ("extraStemId" in a.patch) Object.assign(row, { extra_stem: a.patch.extraStemId ?? null, clear_extra: a.patch.extraStemId === null });
       if (a.patch.keepSeparate !== undefined) row.keep_separate = a.patch.keepSeparate;
       const { error } = await sb.from("occurrence_overrides").upsert(row, { onConflict: "schedule_id,occurrence_date" });
-      if (error) throw fail(400, error.message);
+      if (error) throw dbFail(error);
       await dispatchDue(supabaseAdmin(), { userId: user.id }); // recalcul des prix des commandes à J-7
       return { ok: true };
     }
@@ -133,6 +135,8 @@ export const POST = route(async (req: Request) => {
       const { data: sub } = await sb.from("subscriptions").select("id, plan_id, plan_type").eq("id", s0.subscriptionId).eq("user_id", user.id).single();
       if (!sub) throw fail(404, "Abonnement introuvable");
       if (s0.type === "monthly") throw fail(400, "Une occasion ne peut pas être mensuelle");
+      const { data: mine } = await sb.from("recipients").select("id").eq("id", s0.recipientId).eq("user_id", user.id).maybeSingle();
+      if (!mine) throw fail(404, "Destinataire introuvable");
       const { data: existing } = await sb.from("schedules").select("*").eq("subscription_id", sub.id);
       const all = [...(existing ?? []).map(toSchedule), { ...s0, active: true }];
       const issues = sub.plan_type === "SPECIAL_EVENTS_CARNET" ? carnetIssues(all) : monthlyOccasionIssues(all);
@@ -147,21 +151,24 @@ export const POST = route(async (req: Request) => {
         added_at: new Date().toISOString().slice(0, 10),
         type: s0.type,
         event_date: s0.type === "birthday" || s0.type === "custom" ? s0.date : null,
-        label: s0.label,
-        message: s0.message.slice(0, 200),
+        label: text(s0.label, "Libellé", 80),
+        message: String(s0.message ?? "").slice(0, 200),
         selection_mode: s0.mode,
         model_id: s0.mode === "fixed" ? s0.modelId : null,
         upgrade_to: s0.upgradeTo ?? null,
         extra_stem: s0.extraStemId ?? null,
       });
-      if (error) throw fail(400, error.message);
+      if (error) throw dbFail(error);
       await dispatchDue(supabaseAdmin(), { userId: user.id });
       return { ok: true };
     }
 
     case "floristPatch": {
       const p = a.patch;
-      await sb
+      if (p.shopName !== undefined) text(p.shopName, "Nom de l'atelier", 80);
+      if (p.radiusKm !== undefined) num(p.radiusKm, "Rayon", 1, 20);
+      if (p.dailyCapacity !== undefined) num(p.dailyCapacity, "Capacité", 1, 200);
+      const { error } = await sb
         .from("florists")
         .update({
           ...(p.shopName !== undefined && { shop_name: p.shopName }),
@@ -172,10 +179,11 @@ export const POST = route(async (req: Request) => {
           ...(p.closedWeekdays !== undefined && { closed_weekdays: p.closedWeekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) }),
           ...(p.closedOnHolidays !== undefined && { closed_on_holidays: p.closedOnHolidays }),
           ...(p.autoAccept !== undefined && { auto_accept: p.autoAccept }),
-          ...(p.phone !== undefined && { phone: p.phone.slice(0, 20) || null }),
+          ...(p.phone !== undefined && { phone: String(p.phone).slice(0, 20) || null }),
         })
         .eq("id", a.id)
         .eq("owner_id", user.id);
+      if (error) throw dbFail(error);
       // Nouveau jour de fermeture, pause, capacité : les commandes concernées repartent tout de suite
       if (p.closedWeekdays !== undefined || p.closedOnHolidays !== undefined || p.active !== undefined) await runGuarantee(supabaseAdmin());
       return { ok: true };
@@ -188,10 +196,10 @@ export const POST = route(async (req: Request) => {
 
     case "addClosure": {
       const c = a.closure;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.from) || !/^\d{4}-\d{2}-\d{2}$/.test(c.to) || c.to < c.from) throw fail(400, "Dates de fermeture invalides");
+      if (!isDate(c.from) || !isDate(c.to) || c.to < c.from) throw fail(400, "Dates de fermeture invalides");
       // RLS : seul le propriétaire de l'atelier (ou l'équipe) peut déclarer une fermeture
       const { error } = await sb.from("florist_closures").insert({ florist_id: a.floristId, starts_on: c.from, ends_on: c.to, reason: c.reason?.slice(0, 80) ?? null });
-      if (error) throw fail(400, error.message);
+      if (error) throw dbFail(error);
       // Les commandes acceptées sur ces dates partent chez un voisin dès maintenant
       await runGuarantee(supabaseAdmin());
       return { ok: true };
@@ -199,6 +207,51 @@ export const POST = route(async (req: Request) => {
     case "removeClosure":
       await sb.from("florist_closures").delete().eq("id", a.closureId).eq("florist_id", a.floristId);
       return { ok: true };
+
+    // ---- Inscription d'un atelier : en attente de validation par l'équipe ----
+    case "addFlorist": {
+      const f = a.florist;
+      const shop = text(f.shopName, "Nom de l'atelier", 80, 2);
+      const owner = text(f.ownerName, "Votre nom", 80, 2);
+      const address = text(f.address, "Adresse", 160, 4);
+      const place = text(f.city, "Ville", 80).match(/^(\d{5})\s+(.+)$/);
+      if (!place) throw fail(400, "Choisissez votre adresse dans la liste proposée");
+      const phone = text(f.phone, "Mobile", 20, 10);
+      if (!["own", "uber_direct", "stuart"].includes(f.deliveryMode)) throw fail(400, "Mode de livraison invalide");
+      const db = supabaseAdmin();
+      if (admin) throw fail(409, "Utilisez un compte différent du compte administrateur");
+      const { data: sub } = await db.from("subscriptions").select("id").eq("user_id", user.id).limit(1);
+      if (sub?.length) throw fail(409, "Ce compte a déjà un abonnement : créez un compte séparé pour votre atelier");
+      const { data: known } = await db.from("florists").select("id").eq("owner_id", user.id).maybeSingle();
+      if (known) throw fail(409, "Votre atelier est déjà inscrit");
+      const { error } = await db.from("florists").insert({
+        owner_id: user.id,
+        shop_name: shop,
+        address,
+        postal_code: place[1],
+        city: place[2],
+        lat: num(f.lat, "Adresse", 41, 52),
+        lng: num(f.lng, "Adresse", -6, 10),
+        radius_km: num(f.radiusKm, "Rayon", 1, 20),
+        delivery_mode: f.deliveryMode,
+        phone,
+        active: false,
+      });
+      if (error) throw dbFail(error);
+      await db.from("users").update({ role: "florist", first_name: owner }).eq("id", user.id);
+      const ops = process.env.COMPANY_EMAIL ?? process.env.FELOR_OPS_EMAIL;
+      if (ops) await notifyCustomer(ops, `Nouvel atelier à valider : ${shop}`, `${shop}, ${address}, ${place[0]}\n${owner} · ${phone} · ${profile.email}\n\nValider : ${process.env.NEXT_PUBLIC_SITE_URL}/admin/dispatch`);
+      return { ok: true };
+    }
+    case "approveFlorist": {
+      const db = asAdmin();
+      if (!isUuid(a.floristId)) throw fail(400, "Atelier invalide");
+      const { data: f, error } = await db.from("florists").update({ approved_at: new Date().toISOString(), active: true }).eq("id", a.floristId).select("shop_name, owner:users(email)").single();
+      if (error) throw dbFail(error);
+      const email = (f.owner as unknown as { email: string } | null)?.email;
+      if (email) await notifyCustomer(email, "Votre atelier est validé", `${f.shop_name} peut maintenant recevoir des commandes.\n\nVotre espace : ${process.env.NEXT_PUBLIC_SITE_URL}/pro`);
+      return { ok: true };
+    }
 
     case "clearStrikes":
       await asAdmin().from("florists").update({ strikes_cleared_at: new Date().toISOString() }).eq("id", a.floristId);
@@ -258,6 +311,7 @@ export const POST = route(async (req: Request) => {
 
     // Actions propres à la démo (ou gérées par Stripe Checkout / l'onboarding)
     case "addReminders": {
+      if (!Array.isArray(a.reminders) || a.reminders.some((r) => !isDate(r.date))) throw fail(400, "Date invalide");
       const rows = a.reminders.slice(0, 500).map((r) => ({ user_id: user.id, name: r.name.slice(0, 80), event_date: r.date, type: r.type, label: r.label.slice(0, 120) }));
       await sb.from("reminders").upsert(rows, { onConflict: "user_id,name,event_date", ignoreDuplicates: true });
       return { ok: true };
@@ -283,7 +337,6 @@ export const POST = route(async (req: Request) => {
       return { ok: true, ignored: a.type }; // routes dédiées
     case "activatePro":
     case "addPlan":
-    case "addFlorist":
     case "inject":
     case "florist":
     case "hydrate":

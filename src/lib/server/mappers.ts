@@ -221,6 +221,7 @@ export const toFlorist = (f: any): Florist => ({
   dailyCapacity: f.daily_capacity,
   stripeConnected: f.payouts_enabled,
   active: f.active,
+  approved: !!f.approved_at,
   closedWeekdays: f.closed_weekdays ?? [],
   closedOnHolidays: f.closed_on_holidays ?? false,
   phone: f.phone ?? undefined,

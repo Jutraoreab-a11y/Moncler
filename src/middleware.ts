@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sessionCookie } from "@/lib/supabase/session";
 
 /**
  * Rafraîchit la session Supabase et protège les espaces par rôle.
@@ -13,8 +14,17 @@ const GUARDS: [string, ("customer" | "florist" | "admin")[]][] = [
 ];
 
 export async function middleware(req: NextRequest) {
+  // HTTPS obligatoire (le proxy indique le protocole d'origine)
+  if (req.headers.get("x-forwarded-proto") === "http") {
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    if (host && !/^(localhost|127\.)/.test(host)) return NextResponse.redirect(`https://${host}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!url || process.env.NEXT_PUBLIC_DEMO_MODE === "true") return NextResponse.next();
+
+  const path = req.nextUrl.pathname;
+  const guard = GUARDS.find(([p]) => path.startsWith(p)) ?? (path === "/pro" ? ["/pro", ["florist", "admin"]] as const : null);
+  if (!guard) return NextResponse.next();
 
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -23,15 +33,11 @@ export async function middleware(req: NextRequest) {
       setAll: (list) => {
         list.forEach(({ name, value }) => req.cookies.set(name, value));
         res = NextResponse.next({ request: req });
-        list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
+        list.forEach(({ name, value, options }) => res.cookies.set(name, value, sessionCookie(options)));
       },
     },
   });
   const { data } = await sb.auth.getUser();
-  const path = req.nextUrl.pathname;
-  const guard = GUARDS.find(([p]) => path.startsWith(p)) ?? (path === "/pro" ? ["/pro", ["florist", "admin"]] as const : null);
-  if (!guard) return res;
-
   if (!data.user) {
     const to = req.nextUrl.clone();
     to.pathname = "/connexion";
@@ -41,7 +47,7 @@ export async function middleware(req: NextRequest) {
   const { data: profile } = await sb.from("users").select("role").eq("id", data.user.id).single();
   if (!profile || !(guard[1] as readonly string[]).includes(profile.role)) {
     const to = req.nextUrl.clone();
-    to.pathname = profile?.role === "florist" ? "/pro" : "/compte";
+    to.pathname = profile?.role === "florist" ? "/pro" : path.startsWith("/pro") ? "/pro/rejoindre" : profile ? "/compte" : "/connexion";
     to.search = "";
     return NextResponse.redirect(to);
   }
@@ -49,5 +55,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/compte/:path*", "/pro", "/pro/fiches/:path*", "/pro/boutique/:path*", "/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

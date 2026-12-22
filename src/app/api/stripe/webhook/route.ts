@@ -18,6 +18,7 @@ import type Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { dispatchDue } from "@/lib/server/orders";
 import { stripe } from "@/lib/server/stripe";
+import { logError } from "@/lib/server/http";
 import { notifyCustomer } from "@/lib/server/notify";
 import { PRO_FREE_BELOW } from "@/lib/catalog";
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
   let event: Stripe.Event;
   try {
     event = stripe().webhooks.constructEvent(raw, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
   }
 
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
       }
     }
   } catch (e) {
-    console.error("[stripe webhook]", event.type, e);
+    logError(`stripe ${event.type}`, e);
     return NextResponse.json({ error: "Traitement échoué" }, { status: 500 }); // Stripe réessaiera
   }
   return NextResponse.json({ received: true });
@@ -116,7 +117,7 @@ async function onB2CCheckout(db: DB, s: Stripe.Checkout.Session) {
   if (!user) {
     const { data: created, error } = await db.auth.admin.inviteUserByEmail(email, {
       data: { first_name: p.customer.firstName, role: "customer" },
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/compte`,
+      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/mot-de-passe`,
     });
     if (error) throw error;
     user = { id: created.user.id };

@@ -22,10 +22,12 @@ export default function DispatchPage() {
     [state.orders, today],
   );
   const unassigned = upcoming.filter((o) => o.status === "scheduled");
-  const stuck = upcoming.filter((o) => o.status === "assigned" && isLocked(state.florists.find((f) => f.id === o.floristId)!));
+  const stuck = upcoming.filter((o) => o.status === "assigned" && isLocked(state.florists.find((f) => f.id === o.floristId) ?? { saasPlan: "pro", completedOrders: 0 }));
 
   // Projection équirectangulaire locale (Paris)
-  const pts = [...state.florists, ...state.recipients];
+  const pts = [...state.florists, ...state.recipients].filter((p) => p.lat && p.lng);
+  if (!pts.length) pts.push({ lat: 48.86, lng: 2.34 } as (typeof pts)[number]);
+  const pending = state.florists.filter((f) => f.approved === false);
   const minLat = Math.min(...pts.map((p) => p.lat)) - 0.012, maxLat = Math.max(...pts.map((p) => p.lat)) + 0.012;
   const minLng = Math.min(...pts.map((p) => p.lng)) - 0.02, maxLng = Math.max(...pts.map((p) => p.lng)) + 0.02;
   const W = 640, H = Math.round((W * (maxLat - minLat)) / ((maxLng - minLng) * Math.cos((48.86 * Math.PI) / 180)));
@@ -52,6 +54,21 @@ export default function DispatchPage() {
             Relancer l&apos;attribution
           </Button>
         </div>
+
+        {pending.length > 0 && (
+          <section className="mt-6 rounded-2xl bg-ink p-6 text-paper">
+            <h2 className="font-semibold">{pending.length} atelier{pending.length > 1 ? "s" : ""} à valider</h2>
+            <p className="mt-1 text-sm text-paper/75">Vérifiez que la boutique existe : une fois validée, elle verra les adresses des destinataires.</p>
+            <ul className="mt-4 divide-y divide-paper/15">
+              {pending.map((f) => (
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <span><span className="font-semibold">{f.shopName}</span><span className="block text-paper/75">{f.address}, {f.city} · {f.phone}</span></span>
+                  <button className="rounded-full bg-paper px-4 py-2 font-semibold text-ink" onClick={() => dispatch({ type: "approveFlorist", floristId: f.id })}>Valider l&apos;atelier</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {(unassigned.length > 0 || stuck.length > 0) && (
           <p className="mt-6 rounded-2xl bg-pollen-soft px-4 py-3 text-sm text-[#7a5300]">

@@ -13,6 +13,12 @@ const SPACES = [
   { href: "/admin", label: "Admin" },
 ];
 
+async function signOut() {
+  const { supabaseBrowser } = await import("@/lib/supabase/browser");
+  await supabaseBrowser().auth.signOut().catch(() => {});
+  location.assign("/");
+}
+
 export function AppShell({
   children,
   tabs,
@@ -67,7 +73,12 @@ export function AppShell({
               </nav>
             )}
           </div>
-          {right}
+          <div className="flex items-center gap-2">
+            {right}
+            {!isDemo && (
+              <button onClick={signOut} className="rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft hover:text-ink">Se déconnecter</button>
+            )}
+          </div>
         </div>
         {tabs && (
           <nav className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">

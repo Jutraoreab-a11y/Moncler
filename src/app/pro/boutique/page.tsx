@@ -31,6 +31,7 @@ export default function BoutiquePage() {
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-6">
           <h1 className="font-display text-5xl">Ma boutique</h1>
+          {f.approved === false && <p className="rounded-2xl bg-ink px-4 py-3 text-sm text-paper">Atelier en attente de validation par notre équipe. Vous pouvez déjà régler votre boutique et connecter votre IBAN.</p>}
           <Panel className="space-y-5 p-6">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Nom de l'atelier"><input className={inputCls} value={f.shopName} onChange={(e) => patch({ shopName: e.target.value })} /></Field>
@@ -59,7 +60,7 @@ export default function BoutiquePage() {
                 <span className="block font-semibold">Recevoir de nouvelles propositions</span>
                 <span className="text-sm text-ink-soft">Pause : plus aucune nouvelle proposition, vos commandes confirmées restent à vous. Pour des congés, déclarez plutôt vos dates ci-dessous.</span>
               </span>
-              <input type="checkbox" checked={f.active} onChange={(e) => patch({ active: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#1f5c3a]" />
+              <input type="checkbox" checked={f.active} disabled={f.approved === false} onChange={(e) => patch({ active: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#1f5c3a]" />
             </label>
             <label className="flex items-center justify-between gap-4 rounded-2xl bg-paper p-4">
               <span>
