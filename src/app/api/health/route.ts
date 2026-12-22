@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   const env = (k: string) => !!process.env[k];
   const checks: Record<string, boolean | string> = {
     supabase_url: env("NEXT_PUBLIC_SUPABASE_URL"),

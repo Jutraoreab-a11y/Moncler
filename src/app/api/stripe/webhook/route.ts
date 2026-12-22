@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   try {
     event = stripe().webhooks.constructEvent(raw, sig!, process.env.STRIPE_WEBHOOK_SECRET!);
   } catch (e) {
-    return NextResponse.json({ error: `Signature invalide: ${(e as Error).message}` }, { status: 400 });
+    return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
   }
 
   const db = supabaseAdmin();

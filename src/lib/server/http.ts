@@ -12,7 +12,7 @@ export function route<A extends unknown[]>(fn: (...args: A) => Promise<unknown>)
       return out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
     } catch (e) {
       const status = (e as { status?: number }).status ?? 500;
-      const message = e instanceof Error ? e.message : "Erreur inattendue";
+      const message = status >= 500 ? "Erreur inattendue, réessayez." : e instanceof Error ? e.message : "Requête invalide";
       if (status >= 500) console.error(e);
       return NextResponse.json({ error: message }, { status });
     }
