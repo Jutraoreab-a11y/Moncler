@@ -13,6 +13,7 @@ export const POST = route(async (_req: Request) => {
     mode: "subscription",
     locale: "fr",
     line_items: [await proLineItem()],
+    allow_promotion_codes: true,
     ...(f.stripe_customer_id ? { customer: f.stripe_customer_id } : { customer_email: user.email }),
     metadata: { kind: "florist_pro", florist_id: f.id },
     subscription_data: { metadata: { kind: "florist_pro", florist_id: f.id } },
