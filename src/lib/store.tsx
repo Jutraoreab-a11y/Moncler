@@ -51,6 +51,7 @@ type Action =
   | { type: "removeClosure"; floristId: string; closureId: string }
   | { type: "clearStrikes"; floristId: string }
   | { type: "approveFlorist"; floristId: string }
+  | { type: "blockFlorist"; floristId: string; reason: string }
   | { type: "tick" }
   /** Démo : vieillit les propositions de N heures (rappel à 24 h, bascule à 48 h) */
   | { type: "timeTravel"; hours: number }
@@ -264,6 +265,8 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, reminders: s.reminders.filter((r) => r.id !== a.id) };
     case "waitlist":
       return { ...s, waitlist: [...s.waitlist, { email: a.email, postalCode: a.postalCode, at: now }] };
+    case "blockFlorist":
+      return { ...s, florists: s.florists.map((f) => (f.id === a.floristId ? { ...f, approved: false, active: false } : f)) };
     case "approveFlorist":
       return { ...s, florists: s.florists.map((f) => (f.id === a.floristId ? { ...f, approved: true, active: true } : f)) };
     case "addFlorist":
@@ -287,7 +290,7 @@ const blank = (): AppState => ({ ...buildSeed(), customer: { firstName: "", emai
 const isPrivate = (path: string) => ["/compte", "/pro", "/admin", "/rappels"].some((p) => path === p || path.startsWith(`${p}/`)) && !path.startsWith("/pro/rejoindre");
 
 /** Actions dont le résultat est calculé par le serveur (identifiants, attribution, prix). */
-const RELOAD = new Set<Action["type"]>(["addOccasion", "addReminders", "addClosure", "acceptOffer", "declineOffer", "dispatchAll", "approveFlorist", "subscription", "override"]);
+const RELOAD = new Set<Action["type"]>(["addOccasion", "addReminders", "addClosure", "acceptOffer", "declineOffer", "dispatchAll", "approveFlorist", "blockFlorist", "subscription", "override"]);
 
 const StoreCtx = createContext<Ctx | null>(null);
 

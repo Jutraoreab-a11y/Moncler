@@ -253,6 +253,21 @@ export const POST = route(async (req: Request) => {
       return { ok: true };
     }
 
+    // Bloquer un atelier : il revient dans la liste « à valider », où l'on peut le réactiver.
+    case "blockFlorist": {
+      const db = asAdmin();
+      if (!isUuid(a.floristId)) throw fail(400, "Atelier invalide");
+      const reason = text(a.reason, "Motif", 1000, 10);
+      const { data: f, error } = await db.from("florists").update({ approved_at: null, active: false }).eq("id", a.floristId).not("approved_at", "is", null).select("shop_name, owner:users(email)").maybeSingle();
+      if (error) throw dbFail(error);
+      if (!f) throw fail(409, "Cet atelier est déjà bloqué");
+      await runGuarantee(db); // les commandes pas encore acceptées passent à un autre atelier
+      const email = (f.owner as unknown as { email: string } | null)?.email;
+      const mail = email ? await notifyCustomer(email, "Votre atelier est bloqué", `${f.shop_name} ne reçoit plus de commandes.\n\nMotif : ${reason}\n\nVous pouvez contester cette décision en répondant au service client de Felor.`) : null;
+      if (!mail?.sent) throw fail(502, "Atelier bloqué, mais l'e-mail n'est pas parti : prévenez l'atelier autrement");
+      return { ok: true };
+    }
+
     case "clearStrikes":
       await asAdmin().from("florists").update({ strikes_cleared_at: new Date().toISOString() }).eq("id", a.floristId);
       return { ok: true };

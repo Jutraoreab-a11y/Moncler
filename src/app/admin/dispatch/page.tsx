@@ -16,6 +16,8 @@ export default function DispatchPage() {
   const { state, dispatch } = useStore();
   const toast = useToast();
   const [hover, setHover] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const today = iso(startOfDay());
   const upcoming = useMemo(
     () => state.orders.filter((o) => o.deliveryDate >= today && !["delivered", "cancelled"].includes(o.status)).sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate)),
@@ -28,6 +30,7 @@ export default function DispatchPage() {
   const pts = [...state.florists, ...state.recipients].filter((p) => p.lat && p.lng);
   if (!pts.length) pts.push({ lat: 48.86, lng: 2.34 } as (typeof pts)[number]);
   const pending = state.florists.filter((f) => f.approved === false);
+  const approved = state.florists.filter((f) => f.approved !== false);
   const minLat = Math.min(...pts.map((p) => p.lat)) - 0.012, maxLat = Math.max(...pts.map((p) => p.lat)) + 0.012;
   const minLng = Math.min(...pts.map((p) => p.lng)) - 0.02, maxLng = Math.max(...pts.map((p) => p.lng)) + 0.02;
   const W = 640, H = Math.round((W * (maxLat - minLat)) / ((maxLng - minLng) * Math.cos((48.86 * Math.PI) / 180)));
@@ -68,6 +71,33 @@ export default function DispatchPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {approved.length > 0 && (
+          <Panel className="mt-6 p-6"><details>
+            <summary className="cursor-pointer font-semibold">Ateliers en activité ({approved.length})</summary>
+            <ul className="mt-4 divide-y divide-line">
+              {approved.map((f) => (
+                <li key={f.id} className="py-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span><span className="font-semibold">{f.shopName}</span><span className="block text-ink-soft">{f.address}, {f.city}</span></span>
+                    {blocking !== f.id && <button className="min-h-11 rounded-full border border-line px-4 font-semibold" onClick={() => { setBlocking(f.id); setReason(""); }}>Bloquer</button>}
+                  </div>
+                  {blocking === f.id && (
+                    <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); dispatch({ type: "blockFlorist", floristId: f.id, reason: reason.trim() }); setBlocking(null); }}>
+                      <label className="block font-semibold" htmlFor="motif">Motif, envoyé par e-mail à l&apos;atelier</label>
+                      <textarea id="motif" className={inputCls} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+                      <p className="text-ink-soft">Les commandes déjà acceptées restent chez lui : vérifiez-les ci-dessous.</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="min-h-11 rounded-full border border-line px-4 font-semibold" onClick={() => setBlocking(null)}>Revenir</button>
+                        <button className="min-h-11 rounded-full bg-peony-deep px-4 font-semibold text-white disabled:opacity-50" disabled={reason.trim().length < 10}>Bloquer l&apos;atelier</button>
+                      </div>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details></Panel>
         )}
 
         {(unassigned.length > 0 || stuck.length > 0) && (
