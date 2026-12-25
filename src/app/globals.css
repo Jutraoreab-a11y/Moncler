@@ -10,7 +10,7 @@
   --paper: #fcf3f5;
   --paper-2: #f7e6ea;
   --card: #ffffff;
-  --peony: #e23f6b;
+  --peony: #cf2f5c;
   --peony-deep: #b82a53;
   --stem: #1f5c3a;
   --stem-soft: #d9ead9;
@@ -39,6 +39,7 @@
 }
 
 html {
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
 }
@@ -85,17 +86,17 @@ body {
 .ring-pulse { animation: ring 1.4s ease-out infinite; }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise { animation: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 @keyframes pop {
   0% { transform: scale(0.6); opacity: 0; }
   60% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); }
 }
-.pop { animation: pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pop { animation: pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .sway, .ring-pulse, .rise, .pop { animation: none !important; }
