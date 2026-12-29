@@ -57,7 +57,7 @@ export async function interne(req: Request, r: Reglages): Promise<Response> {
       if (quoi === "health") {
         const t = performance.now();
         const [base, paiement] = await Promise.all([rpc("fadmin_utilisateurs", { p_q: "", p_status: "", p_billing: "", p_page: 1, p_limit: 1 }).then(() => "ok", (e) => { noter(e); return "down"; }), etatStripe()]);
-        return reponse({ app: r.app, status: base === "ok" ? "ok" : "degraded", version: (process.env.FAUCON_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7) || null, latency_ms: Math.round(performance.now() - t),
+        return reponse({ app: r.app, status: base === "ok" ? "ok" : "degraded", version: (process.env.FAUCON_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7) || null, deployed_at: process.env.FAUCON_DEPLOYED_AT || null, latency_ms: Math.round(performance.now() - t),
           uptime_seconds: Math.round((Date.now() - demarre) / 1000), db_status: base, stripe_status: paiement, last_critical_error: critique, checked_at: new Date().toISOString() });
       }
       if (quoi === "metrics") {
